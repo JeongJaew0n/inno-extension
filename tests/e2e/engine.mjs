@@ -97,6 +97,7 @@ export async function launch({ port = 9340, width = 1400, height = 900 } = {}) {
     await cdp.send('Fetch.enable', { patterns: [
       { urlPattern: 'https://pms-innogrid.atlassian.net/*' }, { urlPattern: 'https://gw.innogrid.com/*' },
       { urlPattern: 'https://github.nhnent.com/*' }, { urlPattern: 'https://rnd-app.innogrid.com/*' },
+      { urlPattern: 'https://www.erdcloud.com/*' },
       // Jira 첨부 이미지는 다른 오리진의 미디어 서버에서 온다(실측 2026-10-12)
       { urlPattern: 'https://media-cdn.atlassian.com/*' },
     ] }, s);

@@ -1,7 +1,7 @@
 # Inno Extension — 작업 지침
 
-사내 업무 사이트 다섯 곳(아마란스 · Jira · Confluence · GitHub Enterprise · GitLab)에 버튼을 붙이는
-Chrome MV3 확장이다. 사용자용 설명은 `README.md`, 기능별 행동 계약은 `spec/` 에 있다.
+사내 업무 사이트 다섯 곳(아마란스 · Jira · Confluence · GitHub Enterprise · GitLab)과 외부 서비스 ERDCloud 에
+버튼을 붙이는 Chrome MV3 확장이다. 사용자용 설명은 `README.md`, 기능별 행동 계약은 `spec/` 에 있다.
 이 파일은 **이 저장소에서 일할 때 지킬 것**만 적는다.
 
 ## 가장 먼저 알아둘 것

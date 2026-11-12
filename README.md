@@ -3,14 +3,14 @@
 
   # Inno Extension
 
-  사내 업무 사이트 다섯 곳의 잔손질을 줄이는 Chrome 확장
+  사내 업무 사이트 다섯 곳과 ERDCloud 의 잔손질을 줄이는 Chrome 확장
 
   [최신 릴리즈](https://github.com/JeongJaew0n/inno-extension/releases/latest) · [제품 Spec](./spec/README.md) · [변경 이력](./spec/product-overview.md#변경-이력)
 </div>
 
 ## 무엇을 하나
 
-아마란스, Jira, Confluence, GitHub Enterprise, GitLab 화면에 작은 버튼과 스위치를 붙입니다.
+아마란스, Jira, Confluence, GitHub Enterprise, GitLab 화면에 작은 버튼과 스위치를 붙입니다. ERDCloud 에서는 광고 차단 경고를 숨깁니다.
 링크를 원하는 형식으로 복사하고, 문서를 Markdown 으로 옮기고, 매번 같은 값을 넣던 입력을 한 번에 채웁니다.
 
 - **누르기 전에는 아무것도 하지 않습니다.** 복사·변환·입력은 사용자가 버튼을 눌렀을 때만 일어납니다.
@@ -25,6 +25,7 @@
 | Confluence | `pms-innogrid.atlassian.net/wiki` |
 | GitHub Enterprise | `github.nhnent.com` |
 | GitLab | `rnd-app.innogrid.com` |
+| ERDCloud | `www.erdcloud.com` |
 
 ## 설치
 
@@ -121,6 +122,12 @@ HTML 붙여넣기를 받는 곳에서는 번호가 해당 업무 링크로 붙�
 | 커밋 번호 복사 | MR **개요** 탭의 `added N commits` 목록에서 40자 SHA 를 복사합니다. 댓글 안의 커밋 번호에는 붙이지 않습니다 |
 | 토큰 권한 프리셋 | fine-grained 토큰 생성 화면에 **권한 프리셋 적용** 버튼을 붙입니다. 누르면 접근 범위를 `All groups and projects` 로 고르고 개발·배포 카테고리 권한(약 540개)을 한 번에 선택합니다. **토큰 생성은 하지 않습니다** — 이름·만료일과 `Generate token` 은 직접 합니다. 삭제까지 포함한 넓은 권한이라 만료일을 짧게 두세요 |
 
+### ERDCloud
+
+| 기능 | 하는 일 |
+| --- | --- |
+| 광고 차단 경고 숨김 | 광고 차단기를 켜고 ERD 를 열면 화면 전체를 덮는 `Ad Blocker Detected` 경고를 숨깁니다. 사이트가 경고를 다시 붙여도 계속 숨깁니다. 광고 영역과 사이트의 감지 코드는 건드리지 않습니다 |
+
 ## 설정
 
 도구 모음의 아이콘을 누르면 Popup 이 열립니다.
@@ -137,7 +144,7 @@ HTML 붙여넣기를 받는 곳에서는 번호가 해당 업무 링크로 붙�
 | 항목 | 내용 |
 | --- | --- |
 | 권한 | `storage` 하나. `host_permissions`, `scripting`, `downloads` 는 없습니다 |
-| 실행 위치 | 위 다섯 사이트 주소에서만 content script 가 돕니다. Jira·Confluence 편집기를 다루려고 페이지 쪽(MAIN world) 스크립트를 함께 씁니다 |
+| 실행 위치 | 위 여섯 사이트 주소에서만 content script 가 돕니다. Jira·Confluence 편집기를 다루려고 페이지 쪽(MAIN world) 스크립트를 함께 씁니다 |
 | service worker | 사이트 화면에서 **설정 창을 여는 일** 하나만 합니다 |
 | 인증 정보 | 쿠키·토큰·비밀번호를 읽거나 저장하지 않습니다 |
 | 클립보드 | 사용자가 복사 버튼을 누를 때만 씁니다 |

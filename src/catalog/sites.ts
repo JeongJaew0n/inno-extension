@@ -240,6 +240,25 @@ export const SITES = [
       },
     ],
   },
+  {
+    // 사내 사이트가 아니다. ERD 를 그릴 때 쓰는 외부 서비스라 같은 확장에 묶었다(2026-11-12 사용자 결정).
+    id: 'erdcloud',
+    name: 'ERDCloud',
+    hostLabel: 'www.erdcloud.com',
+    origin: 'https://www.erdcloud.com',
+    contentMatches: ['https://www.erdcloud.com/*'],
+    color: '#2c3e50',
+    features: [
+      {
+        id: 'adBlockWarningHide',
+        name: '광고 차단 경고 숨김',
+        description: 'ERD 편집 화면을 덮는 `Ad Blocker Detected` 경고 레이어를 숨깁니다. 광고 영역과 감지 코드는 건드리지 않습니다.',
+        routeSummary: 'ERD 편집 화면',
+        defaultEnabled: true,
+        hasDetails: false,
+      },
+    ],
+  },
 ] as const satisfies readonly SiteDescriptor[];
 
 export function findSiteDescriptor(siteId: SiteId): SiteDescriptor {

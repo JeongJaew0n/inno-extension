@@ -52,12 +52,12 @@ const suites = {
     const p = await b.newPage('popup', () => null);
     await p.goto(`chrome-extension://${b.extId}/src/popup/index.html`, 1500);
     const sites = await p.ev(`document.querySelectorAll('.site-card').length`);
-    R.check('Popup', '사이트 목록 5개', sites === 5, `${sites}개`);
+    R.check('Popup', '사이트 목록 6개', sites === 6, `${sites}개`);
     const header = await p.ev(`getComputedStyle(document.querySelector('.brand-header, .page-header')).backgroundImage`);
     R.check('Popup', '머리말이 요트 클럽 청록 그라데이션', /36, 95, 115|rgb\(36, 95, 115\)/.test(header) || header.includes('36, 95, 115'), header.slice(0, 90));
 
     // 모든 사이트·기능 상세를 한 번씩 연다. 렌더 오류가 있으면 오류 수집기에 잡힌다
-    const siteIds = ['amaranth', 'jira', 'confluence', 'githubEnterprise', 'gitlab'];
+    const siteIds = ['amaranth', 'jira', 'confluence', 'githubEnterprise', 'gitlab', 'erdcloud'];
     let opened = 0;
     for (const id of siteIds) {
       await p.ev(`location.hash = '#/sites/${id}'`); await wait(250);
@@ -644,6 +644,37 @@ const suites = {
     await p.goto('https://github.nhnent.com/o/r/pulls', 2500);
     const list = await hosts(p, 'github-pull-request-title-copy');
     R.check('GitHub', 'PR 제목 복사 — 목록 행마다', list === 2, `호스트 ${list}개`);
+  },
+
+  async erdcloud() {
+    const map = (url) => (/^\/d\//.test(new URL(url).pathname) ? site.erdcloudErd : null);
+    const p = await b.newPage('erdcloud', map);
+    await p.goto('https://www.erdcloud.com/d/e2eDiagram', 2500);
+    const state = () => p.ev(`(() => {
+      const o = document.querySelector('.ads-block-warning-overlay');
+      return { created: window.__overlayCreated, exists: !!o, display: o ? getComputedStyle(o).display : null,
+        style: !!document.getElementById('inno-erdcloud-ad-block-warning-hide-style') };
+    })()`);
+    const s1 = await state();
+    R.check('ERDCloud', '경고 숨김 스타일 주입', s1.style, JSON.stringify(s1));
+    R.check('ERDCloud', '사이트가 붙인 경고 레이어가 보이지 않음', s1.exists && s1.display === 'none', JSON.stringify(s1));
+    // 사이트는 안 보이는 레이어를 지우고 다시 붙인다. 다시 붙은 것도 숨겨져야 한다
+    await wait(1000);
+    const s2 = await state();
+    R.check('ERDCloud', '다시 붙은 경고 레이어도 숨김', s2.created > s1.created && s2.display === 'none', JSON.stringify(s2));
+    // 화면 가운데를 실제로 누를 수 있는지 — 레이어가 클릭을 가로채지 않는다
+    const hit = await p.ev(`document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.ads-block-warning-overlay') ? 'overlay' : 'page'`);
+    R.check('ERDCloud', '레이어가 클릭을 가로채지 않음', hit === 'page', hit);
+    await p.shot(`${SP}/erdcloud-erd.png`);
+
+    // 기능을 끄면 스타일을 걷고 사이트 경고가 그대로 보인다. 설정은 확장 페이지에서만 바꿀 수 있다
+    const pop = await b.newPage('erdcloud-popup', () => null);
+    await pop.goto(`chrome-extension://${b.extId}/src/popup/index.html`, 1000);
+    await pop.ev(`chrome.storage.sync.get('extensionSettings').then(r => { const s = r.extensionSettings; s.sites.erdcloud.features.adBlockWarningHide.enabled = false; return chrome.storage.sync.set({ extensionSettings: s }); })`);
+    await wait(1200);
+    const s3 = await state();
+    R.check('ERDCloud', '기능을 끄면 스타일을 걷고 경고가 보임', !s3.style && s3.display === 'flex', JSON.stringify(s3));
+    await pop.ev(`chrome.storage.sync.get('extensionSettings').then(r => { const s = r.extensionSettings; s.sites.erdcloud.features.adBlockWarningHide.enabled = true; return chrome.storage.sync.set({ extensionSettings: s }); })`);
   },
 };
 

@@ -75,6 +75,11 @@
       "matches": ["https://pms-innogrid.atlassian.net/wiki/*"],
       "js": ["src/sites/confluence/content.ts"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.erdcloud.com/*"],
+      "js": ["src/sites/erdcloud/content.ts"],
+      "run_at": "document_idle"
     }
   ]
 }

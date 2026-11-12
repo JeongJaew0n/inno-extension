@@ -125,6 +125,16 @@ export function createDefaultSettings(): ExtensionSettingsV1 {
           },
         },
       },
+      erdcloud: {
+        enabled: true,
+        features: {
+          adBlockWarningHide: {
+            // 경고 레이어를 CSS 로 숨기기만 한다. 사이트 데이터·요청은 건드리지 않는다.
+            enabled: true,
+            options: {},
+          },
+        },
+      },
       confluence: {
         enabled: true,
         features: {

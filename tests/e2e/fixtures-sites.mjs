@@ -375,3 +375,26 @@ ${card('근태일정')}${card('연차휴가신청서', true)}${card('외근신�
 </ul></div>
 <table><tbody><tr><th scope="row"><div>제목</div></th>
 <td><div id="text4" data-orbit-component="OBTTextField"><input type="text" value="" style="width:360px"></div></td></tr></tbody></table>`);
+
+// ---------------------------------------------------------------- ERDCloud ERD 편집 화면
+// 실제 번들(erd.ts, 2026-11-12)의 경고 루프를 그대로 흉내 낸다. 주기만 61초 대신 300ms 로 줄였다.
+//   1) 레이어가 있고 보이면(width·height > 0) 넘어간다
+//   2) 아니면 지우고 인라인 `display:flex` 로 새로 붙인다
+export const erdcloudErd = doc('ERDCloud', `
+<div class="erd-container erdWrap"><section class="flexCont"><h1 class="erdSectionTitle">ERD</h1></section></div>
+<div class="erd-ads-area"><div class="erd-remove-ads-btn">Remove All Ads</div><div class="google-ads-area"><ins class="adsbygoogle"></ins></div></div>
+<script>
+  window.__overlayCreated = 0;
+  function showWarning() {
+    const e = document.querySelectorAll('.ads-block-warning-overlay');
+    if (e.length > 0 && e[0].offsetWidth > 0 && e[0].offsetHeight > 0) return;
+    e.forEach((n) => n.remove());
+    const t = document.createElement('div');
+    t.className = 'ads-block-warning-overlay';
+    t.style.cssText = 'position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.95); z-index: 999999; display: flex; align-items: center; justify-content: center;';
+    t.innerHTML = '<div class="ads-block-warning-box"><h2>Ad Blocker Detected</h2></div>';
+    document.body.appendChild(t);
+    window.__overlayCreated++;
+  }
+  (function loop() { setTimeout(() => { if (document.querySelector('ins').innerHTML.trim().length === 0) showWarning(); loop(); }, 300); })();
+</script>`);

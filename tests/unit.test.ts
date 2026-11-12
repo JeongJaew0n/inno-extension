@@ -3559,3 +3559,22 @@ test('댓글 Markdown 복사는 읽기 상태 댓글마다 동작 줄에 하나�
   const content = await readFile('src/sites/jira/content.ts', 'utf8');
   assert.match(content, /createCommentMarkdownCopyRuntime\(\),/);
 });
+
+test('ERDCloud 광고 차단 경고 숨김은 기본이 켜짐이고 네트워크를 쓰지 않는다', () => {
+  const descriptor = findFeatureDescriptor('erdcloud', 'adBlockWarningHide');
+  assert.equal(descriptor.defaultEnabled, true);
+  assert.equal(descriptor.usesNetwork, undefined);
+  assert.equal(createDefaultSettings().sites.erdcloud.features.adBlockWarningHide?.enabled, true);
+});
+
+test('ERDCloud 경고 레이어는 지우지 않고 !important 로 숨긴다', async () => {
+  const runtime = await readFile('src/sites/erdcloud/features/adBlockWarningHide/runtime.ts', 'utf8');
+  const selectors = await readFile('src/sites/erdcloud/selectors.ts', 'utf8');
+  // 사이트가 인라인 `display: flex` 를 준다. !important 시트 선언이어야 이긴다.
+  assert.match(runtime, /display: none !important/);
+  assert.match(selectors, /'\.ads-block-warning-overlay'/);
+  // 지우면 사이트가 다음 주기에 다시 붙인다. 숨기기만 한다.
+  assert.doesNotMatch(runtime, /AD_BLOCK_WARNING_OVERLAY\)[^;]*\.remove\(\)/);
+  // 사이트 감지 코드·광고에는 손대지 않는다.
+  assert.doesNotMatch(runtime, /adsbygoogle|<ins|innerHTML/);
+});
