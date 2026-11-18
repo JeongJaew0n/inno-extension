@@ -42,7 +42,10 @@ import {
   parseAttendanceTimeText,
   readTodayCheckinTime,
 } from '../src/sites/amaranth/features/attendanceHeader/checkinTime';
-import { formatCheckinGreeting } from '../src/sites/amaranth/features/attendanceHeader/greeting';
+import {
+  formatCheckinGreeting,
+  resolveCheckinClickTime,
+} from '../src/sites/amaranth/features/attendanceHeader/greeting';
 import {
   extractVerificationCode,
   findVerificationCodeInNotification,
@@ -717,6 +720,26 @@ test('아마란스 출근 인사말은 클릭 시각의 시와 분을 자연어�
   assert.equal(formatCheckinGreeting({ hours: 9, minutes: 5 }), '9시 5분 출근입니다.');
   assert.equal(formatCheckinGreeting({ hours: 18, minutes: 0 }), '18시 0분 출근입니다.');
   assert.equal(formatCheckinGreeting({ hours: 8, minutes: 58 }), '8시 58분 출근입니다.');
+});
+
+test('출근 버튼을 누른 순간의 인사말은 기록이 있으면 기록을, 없으면 누른 시각을 쓴다', () => {
+  const now = new Date(2026, 10, 18, 8, 57, 41);
+  // 오늘 기록이 이미 있다 — 다시 누른 경우. 기록이 이긴다.
+  assert.deepEqual(resolveCheckinClickTime({ hours: 8, minutes: 3 }, now), {
+    time: { hours: 8, minutes: 3 }, source: 'recorded',
+  });
+  // 아직 기록이 없다 — 누른 순간의 시와 분. 초는 버린다(반올림하지 않는다).
+  assert.deepEqual(resolveCheckinClickTime(null, now), {
+    time: { hours: 8, minutes: 57 }, source: 'clock',
+  });
+  assert.equal(formatCheckinGreeting(resolveCheckinClickTime(null, now).time), '8시 57분 출근입니다.');
+});
+
+test('출근 버튼은 원본보다 먼저 복사를 시작하고, 원본이 없으면 복사하지 않는다', async () => {
+  const runtime = await readFile('src/sites/amaranth/features/attendanceHeader/runtime.ts', 'utf8');
+  const handler = runtime.slice(runtime.indexOf('const original = findOriginal(kind);'));
+  assert.ok(handler.indexOf('copyGreetingOnCheckin(document)') < handler.indexOf('original?.click()'));
+  assert.match(handler, /if \(original && kind === ATTENDANCE_KIND\.checkin\) copyGreetingOnCheckin/);
 });
 
 test('아마란스 인증번호는 독립된 4~6자리 문자열만 추출한다', () => {

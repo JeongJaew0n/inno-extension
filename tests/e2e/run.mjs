@@ -517,6 +517,18 @@ const suites = {
     R.check('아마란스', '출퇴근 헤더 버튼 주입 (누르지 않음)', att >= 2, `${att}개`);
     const active = await p.ev(`[...document.querySelectorAll('#inno-amaranth-attendance-header .is-active')].map(b => b.textContent.trim())`);
     R.check('아마란스', '출근 상태가 활성으로 표시', active.some(t => t.includes('출근')), active.join(','));
+    // 출근을 누르면 원본 출근을 누르면서 인사말을 복사한다. 픽스처 위젯엔 기록이 없어 누른 시각을 쓴다
+    await p.ev(`(() => { window.__checkinClicks = 0; document.querySelector('.worktime .btns li').addEventListener('click', () => window.__checkinClicks++); })()`);
+    const minuteOf = () => { const d = new Date(); return `${d.getHours()}시 ${d.getMinutes()}분 출근입니다.`; };
+    const before = minuteOf();
+    await p.clickEl(`document.querySelector('#inno-amaranth-attendance-header [data-inno-attendance-kind="checkin"]')`);
+    const after = minuteOf();
+    const greet = await p.clipboard();
+    const clicks = await p.ev(`window.__checkinClicks`);
+    R.check('아마란스', '출근 누르면 인사말 복사', greet === before || greet === after, `${greet} (기대 ${before})`);
+    R.check('아마란스', '출근 누르면 원본 출근도 한 번 누름', clicks === 1, `${clicks}회`);
+    const feedback = await p.ev(`document.querySelector('.inno-amaranth-attendance-greeting-copy').textContent`);
+    R.check('아마란스', '출근 복사 결과를 인사말 버튼에 표시', feedback === '복사됨', feedback);
     const refresh = await p.ev(`!!document.getElementById('inno-amaranth-notification-refresh')`);
     R.check('아마란스', '알림 새로고침 버튼', refresh, '');
     const copies = await p.ev(`document.querySelectorAll('.inno-amaranth-verification-copy').length`);

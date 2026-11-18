@@ -11,7 +11,7 @@ import {
   type AttendanceKind,
 } from '../../selectors';
 import { readTodayCheckinTime } from './checkinTime';
-import { formatCheckinGreeting } from './greeting';
+import { formatCheckinGreeting, resolveCheckinClickTime } from './greeting';
 import { ensureAttendanceStyles, removeAttendanceStyles } from './styles';
 
 const GREETING_COPY_LABEL = '인사말 복사';
@@ -26,15 +26,56 @@ function originalSelector(kind: AttendanceKind): string {
   return kind === ATTENDANCE_KIND.checkin ? CHECKIN_LI : CHECKOUT_LI;
 }
 
+/**
+ * `인사말 복사` 버튼에 결과를 잠시 보여주고 원래 문구로 되돌린다.
+ *
+ * `출근` 버튼을 눌러 복사했을 때도 이 버튼에 보여준다. 바로 아래에 있어 눈에 들어오고, `출근`
+ * 버튼의 활성 표시(`is-active`)와 섞이지 않는다.
+ */
+function showGreetingFeedback(
+  document: Document,
+  button: HTMLButtonElement,
+  text: string,
+  state: 'success' | 'error',
+): void {
+  button.disabled = true;
+  button.textContent = text;
+  button.dataset.state = state;
+  document.defaultView?.setTimeout(() => {
+    if (!button.isConnected) return;
+    button.textContent = GREETING_COPY_LABEL;
+    delete button.dataset.state;
+    button.disabled = false;
+  }, GREETING_FEEDBACK_DURATION_MS);
+}
+
 export function createAttendanceHeaderRuntime(): FeatureRuntime {
   let activeDocument: Document | null = null;
   let injectedButtons: InjectedButton[] = [];
+  let greetingButton: HTMLButtonElement | null = null;
 
-  function delegateClick(kind: AttendanceKind): boolean {
-    const original = activeDocument?.querySelector<HTMLElement>(originalSelector(kind));
-    if (!original) return false;
-    original.click();
-    return true;
+  function findOriginal(kind: AttendanceKind): HTMLElement | null {
+    return activeDocument?.querySelector<HTMLElement>(originalSelector(kind)) ?? null;
+  }
+
+  /**
+   * `출근` 을 누른 순간 인사말을 복사한다.
+   *
+   * 원본 클릭보다 **먼저** 복사를 시작한다. 클립보드 쓰기는 사용자 클릭 안에서 시작해야 하고,
+   * 원본 클릭이 띄우는 확인 창이 그 뒤에 온다. 복사 결과를 기다리지 않고 원본을 누른다.
+   */
+  function copyGreetingOnCheckin(document: Document): void {
+    const { time } = resolveCheckinClickTime(readTodayCheckinTime(document), new Date());
+    const feedbackButton = greetingButton;
+    void writePlainText(formatCheckinGreeting(time)).then(
+      () => {
+        if (feedbackButton?.isConnected) showGreetingFeedback(document, feedbackButton, '복사됨', 'success');
+      },
+      (error: unknown) => {
+        console.error('[Inno Extension] 아마란스 출근 인사말 복사 실패', error);
+        if (feedbackButton?.isConnected) showGreetingFeedback(document, feedbackButton, '실패', 'error');
+      },
+    );
   }
 
   function createButton(document: Document, label: string, kind: AttendanceKind): HTMLButtonElement {
@@ -43,10 +84,17 @@ export function createAttendanceHeaderRuntime(): FeatureRuntime {
     button.className = 'inno-amaranth-attendance-button';
     button.textContent = label;
     button.dataset.innoAttendanceKind = kind;
+    if (kind === ATTENDANCE_KIND.checkin) {
+      button.title = "출근을 누르면서 'n시 n분 출근입니다.'를 함께 복사합니다.";
+    }
     button.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (!delegateClick(kind)) {
+      const original = findOriginal(kind);
+      // 원본이 없으면 출근이 일어나지 않는다. 그때는 복사도 하지 않는다.
+      if (original && kind === ATTENDANCE_KIND.checkin) copyGreetingOnCheckin(document);
+      original?.click();
+      if (!original) {
         button.animate(
           [
             { transform: 'translateX(0)' },
@@ -75,35 +123,20 @@ export function createAttendanceHeaderRuntime(): FeatureRuntime {
 
       // 기록된 출근 시각이 없으면 현재 시각으로 대체하지 않는다.
       // 대체하면 실제 근태와 다른 문구를 사용자가 눈치채지 못한 채 공유하게 된다.
+      // (`출근` 버튼을 누른 순간의 복사는 예외다. resolveCheckinClickTime 참고.)
       const checkinTime = readTodayCheckinTime(document);
       if (!checkinTime) {
-        button.textContent = '출근 기록 없음';
-        button.dataset.state = 'error';
-        document.defaultView?.setTimeout(() => {
-          if (!button.isConnected) return;
-          button.textContent = GREETING_COPY_LABEL;
-          delete button.dataset.state;
-          button.disabled = false;
-        }, GREETING_FEEDBACK_DURATION_MS);
+        showGreetingFeedback(document, button, '출근 기록 없음', 'error');
         return;
       }
 
       try {
         await writePlainText(formatCheckinGreeting(checkinTime));
-        button.textContent = '복사됨';
-        button.dataset.state = 'success';
+        showGreetingFeedback(document, button, '복사됨', 'success');
       } catch (error) {
         console.error('[Inno Extension] 아마란스 출근 인사말 복사 실패', error);
-        button.textContent = '실패';
-        button.dataset.state = 'error';
+        showGreetingFeedback(document, button, '실패', 'error');
       }
-
-      document.defaultView?.setTimeout(() => {
-        if (!button.isConnected) return;
-        button.textContent = GREETING_COPY_LABEL;
-        delete button.dataset.state;
-        button.disabled = false;
-      }, GREETING_FEEDBACK_DURATION_MS);
     });
     return button;
   }
@@ -117,7 +150,8 @@ export function createAttendanceHeaderRuntime(): FeatureRuntime {
     const checkout = createButton(document, '퇴근', ATTENDANCE_KIND.checkout);
     const checkinGroup = document.createElement('div');
     checkinGroup.className = 'inno-amaranth-attendance-checkin-group';
-    checkinGroup.append(checkin, createGreetingCopyButton(document));
+    greetingButton = createGreetingCopyButton(document);
+    checkinGroup.append(checkin, greetingButton);
     container.append(checkinGroup, checkout);
     injectedButtons = [
       { element: checkin, kind: ATTENDANCE_KIND.checkin },
@@ -158,6 +192,7 @@ export function createAttendanceHeaderRuntime(): FeatureRuntime {
         removeAttendanceStyles(activeDocument);
       }
       injectedButtons = [];
+      greetingButton = null;
       activeDocument = null;
     },
   };
