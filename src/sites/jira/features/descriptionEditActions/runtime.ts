@@ -19,7 +19,7 @@ import { FEATURE_ROOT_ATTRIBUTE } from '../../../../platform/runtime/featureRoot
 import { DESIGN_TOKENS } from '../../../../platform/design/tokens';
 import { BUTTON_CSS } from '../../../../platform/design/parts';
 import type { FeatureRuntime, PageContext } from '../../../../platform/runtime/types';
-import { findDescriptionLabelRow } from '../../descriptionLabel';
+import { findDescriptionLabelRow, fitHostToLabelRow, isolateFromDescriptionField } from '../../descriptionLabel';
 import {
   DESCRIPTION_EDITOR_CANCEL_BUTTON,
   DESCRIPTION_EDITOR_CONTAINER_FIELD,
@@ -99,7 +99,9 @@ export function createDescriptionEditActionsRuntime(): FeatureRuntime {
     cancelButton.addEventListener('click', forwardClick(DESCRIPTION_EDITOR_CANCEL_BUTTON, '취소'));
     saveButton.addEventListener('click', forwardClick(DESCRIPTION_EDITOR_SAVE_BUTTON, '저장'));
 
+    isolateFromDescriptionField(nextHost);
     anchor.append(nextHost);
+    fitHostToLabelRow(anchor, nextHost);
     return nextHost;
   }
 

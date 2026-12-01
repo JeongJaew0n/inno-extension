@@ -1,7 +1,7 @@
 # Jira 설명 Markdown 복사
 
 - 상태: Active
-- 최종 갱신일: 2026-10-12
+- 최종 갱신일: 2026-12-01
 - 내부 기능 ID: `descriptionMarkdownCopy`
 - 기본값: ON
 
@@ -131,6 +131,7 @@ CORS 가 막는다. 확장 권한(`host_permissions`)을 늘리지 않는다.
 
 ## 변경 이력
 
+- 2026-12-01: Jira 업무 화면 개편으로 버튼이 사라진 것을 고쳤다. `설명` 라벨이 `label[work-item-field.rich-text.description.label] > div` 로 바뀌어 자리를 못 찾았다. 이제 라벨 글자 div 안, 글자 뒤에 inline 으로 붙는다(간격 8px). 라벨까지 `role="button"` 필드 안이라 버튼의 `click` · `keydown` 이 필드로 올라가지 않게 끊는다 — 안 끊으면 복사를 누를 때 편집이 열린다. 본문이 접혀 있어도(`전체 설명 표시`) 렌더러에 전부 있어 그대로 복사된다(실측 2026-12-01, NPT-669). [기록](../../docs/troubleshootings/project-specific/2026-12-01-jira-work-item-view-description-buttons-missing.md)
 - 2026-11-03: 스마트 링크 뒤에 `미리 보기` 가 붙던 것을 고쳤다(`[제목](주소)미리 보기`). 새 Jira 가 스마트 링크를 `smart-link-draggable-inline` 으로 감싸고 그 안에 화면에 안 보이는(`aria-hidden`) `미리 보기` 글자를 둔다(실측 2026-11-03, NPT-669 설명).
 - 2026-10-16: 멘션(`@이름`)이 빠지던 것과 스마트 링크 글자에 사이트 아이콘(`![](…/favicon.ico)`)이 섞이던 것을 고쳤다. 멘션은 프로필 카드 `<button>` 안에 그려져 조작 UI 와 함께 지워지고 있었다(실측 2026-10-16, NPT-669 댓글).
 - 2026-10-12: **첨부 이미지를 `data:` URI 로 함께 넣는다.** VS Code 에 붙였을 때 이미지가 보이게 하려고.

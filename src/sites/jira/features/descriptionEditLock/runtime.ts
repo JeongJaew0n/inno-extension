@@ -19,8 +19,9 @@ import { setFeatureOptions } from '../../../../platform/settings/repository';
 import { EDITOR_PROSEMIRROR } from '../../../../platform/editor/selectors';
 import type { FeatureRuntime, PageContext } from '../../../../platform/runtime/types';
 import type { FeatureSettings } from '../../../../platform/settings/types';
-import { findDescriptionLabelRow } from '../../descriptionLabel';
+import { findDescriptionLabelRow, fitHostToLabelRow, isolateFromDescriptionField } from '../../descriptionLabel';
 import {
+  DESCRIPTION_CLICK_AREA,
   DESCRIPTION_EDITOR_CONTAINER_FIELD,
   DESCRIPTION_EDIT_LOCK_ROOT,
   DESCRIPTION_FIELD,
@@ -35,6 +36,15 @@ import { normalizeEditLockOptions, shouldBlockDescriptionClick } from './contrac
 const INTERACTIVE_CONTENT = 'a, button, input, textarea, select, label, summary, '
   + '[role="button"], [role="link"], [role="checkbox"], [role="menuitem"], '
   + RENDERER_MEDIA_CARD;
+
+/**
+ * 본문 **바깥**, 필드 클릭 영역 안의 조작 요소. 2026-12 구조의 `전체 설명 표시` 토글(button)이 여기 있다.
+ * 눌러도 편집이 아니라 펼치기만 한다(실측 2026-12-01).
+ *
+ * `label` · `[role="button"]` 은 넣지 않는다. 라벨 `설명` 은 `<label>` 이고, 필드 자체가 `role="button"` 이다 —
+ * 넣으면 라벨이나 빈 곳 클릭이 통과해 편집이 열린다.
+ */
+const AREA_CONTROLS = 'a, button, input, textarea, select, summary, [role="link"], [role="checkbox"], [role="menuitem"]';
 
 function isEditing(document: Document): boolean {
   const container = document.querySelector(DESCRIPTION_EDITOR_CONTAINER_FIELD);
@@ -66,16 +76,32 @@ export function createDescriptionEditLockRuntime(): FeatureRuntime {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
 
-    const field = target.closest<HTMLElement>(DESCRIPTION_FIELD);
+    /*
+     * 어디까지가 "설명을 누른 것"인가.
+     *
+     * | 구조 | 편집을 여는 영역 |
+     * | --- | --- |
+     * | 예전 | 읽기 상태 설명 필드(`DESCRIPTION_FIELD`) |
+     * | 2026-12 | 라벨 · 빈 곳까지 감싼 `role="button"` 필드(`DESCRIPTION_CLICK_AREA`) |
+     *
+     * 2026-12 영역은 편집 중에도 남아 편집기를 감싼다. **읽는 중일 때만** 막는다 — 편집 중에 막으면
+     * 편집기 툴바 버튼(React `onClick`)이 먹통이 된다.
+     */
+    const area = target.closest<HTMLElement>(DESCRIPTION_CLICK_AREA);
+    const field = area
+      ? area.querySelector<HTMLElement>(DESCRIPTION_FIELD)
+      : target.closest<HTMLElement>(DESCRIPTION_FIELD);
     const renderer = field?.querySelector<HTMLElement>(DESCRIPTION_RENDERER) ?? null;
     const interactive = target.closest(INTERACTIVE_CONTENT);
+    const control = area ? target.closest(AREA_CONTROLS) : null;
 
     const block = shouldBlockDescriptionClick({
       locked,
       bypass,
       insideDescription: field !== null,
       insideOurUi: target.closest(`[${FEATURE_ROOT_ATTRIBUTE}]`) !== null,
-      onInteractiveContent: interactive !== null && renderer !== null && renderer.contains(interactive),
+      onInteractiveContent: (interactive !== null && renderer !== null && renderer.contains(interactive))
+        || (control !== null && area !== null && area.contains(control) && field !== null && !field.contains(control)),
     });
     if (!block) return;
 
@@ -200,6 +226,7 @@ export function createDescriptionEditLockRuntime(): FeatureRuntime {
     const checkbox = shadow.querySelector<HTMLInputElement>('[data-lock]');
     const edit = shadow.querySelector<HTMLButtonElement>('[data-edit]');
     if (!checkbox || !edit) return null;
+    isolateFromDescriptionField(next);
 
     checkbox.addEventListener('change', () => {
       // 저장만 한다. 화면은 `storage.onChanged` 가 부르는 다음 reconcile 이 맞춘다 —
@@ -228,6 +255,7 @@ export function createDescriptionEditLockRuntime(): FeatureRuntime {
     } else if (element.parentElement !== anchor) {
       anchor.append(element);
     }
+    fitHostToLabelRow(anchor, element);
   }
 
   function sync(document: Document): void {

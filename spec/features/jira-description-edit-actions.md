@@ -1,7 +1,7 @@
 # Jira 설명 편집 버튼
 
 - 상태: Active
-- 최종 갱신일: 2026-09-17
+- 최종 갱신일: 2026-12-01
 - 내부 기능 ID: `descriptionEditActions`
 - 기본값: ON
 
@@ -93,6 +93,7 @@ Jira 설명은 **본문을 클릭하면 곧바로 편집 상태**가 된다. 끝
 
 ## 변경 이력
 
+- 2026-12-01: Jira 업무 화면 개편으로 버튼이 안 붙던 것을 고쳤다. 자리는 설명 Markdown 복사와 같은 라벨 글자 줄이다. 아래쪽 `comment-cancel-button` · `comment-save-button` 은 이제 화면에 안 보이는(`display: none` 툴바 안) 버튼이고, 보이는 `저장` · `취소` 에는 testid 가 없다. 숨은 `comment-cancel-button` 의 `click()` 으로 읽기 상태가 되는 것은 실측했다(대화상자 없음). 숨은 `저장` 은 저장이 되므로 실측하지 않았다 `[가정]`. [기록](../../docs/troubleshootings/project-specific/2026-12-01-jira-work-item-view-description-buttons-missing.md)
 - 2026-09-17: 기능을 추가했다. `취소`·`저장` 두 버튼이고 기본값 ON. 처음에는 `취소`만 두려 했으나 요청으로 `저장`을 더했다.
 
 ## 관련 자료

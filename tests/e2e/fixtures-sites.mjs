@@ -104,6 +104,50 @@ const issuePage = (key, read) => doc(`[${key}] Jira`, `
 export const jiraIssue = issuePage('NPT-143', READ);
 export const jiraIssueEmpty = issuePage('NPT-170', READ_EMPTY);
 
+// ---------------------------------------------------------------- Jira 업무 상세(2026-12)
+// 실측(2026-12-01, NPT-669) 모양. 주소는 `/jira/browse/…` 이고, 설명은 '주요 세부 정보' 안의 필드다.
+// - 라벨 · 본문 · `전체 설명 표시` 토글을 `role="button"` 필드(`…description.unpinned-field`)가 감싼다.
+//   이 필드의 `onClick` 이 편집을 연다 — **라벨 글자를 눌러도** 열린다.
+// - 라벨은 `label > div "설명"` 이고 둘 다 block 이다. flex 줄이 없다.
+// - 본문은 접혀 있어도(max-height) 렌더러에 전부 들어 있다. 토글은 펼치기만 하고 편집을 열지 않는다.
+const WORK_ITEM_READ = `<div data-testid="description-field.description-truncation.content" id="wi-trunc" style="position:relative;max-height:140px;overflow:hidden">
+  <div><div><div tabindex="-1"><div>${READ}</div></div></div></div>
+  <div><div style="position:absolute;bottom:0;left:0;display:flex;background:#fff"><button data-testid="description-field.description-truncation.toggle" id="wi-toggle">전체 설명 표시</button></div></div>
+</div>`;
+const workItemPage = (key) => doc(`[${key}] Jira`, `
+<div id="jira-root"><main>
+  <nav><ol><li><a data-testid="issue.views.issue-base.foundation.breadcrumbs.current-issue.item" href="/browse/${key}">${key}</a></li></ol></nav>
+  <h1 data-testid="work.item.summary.heading">[공통] 새 업무 화면 확인</h1>
+  <div data-testid="work-item.description-field-section">
+   <div data-testid="work-item-field.rich-text.description.unpinned-field" role="button" tabindex="0" style="display:grid;position:relative;padding:0 8px;width:760px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+     <div style="display:flex;flex-direction:column;gap:2px;flex:0 1 90%;position:relative">
+      <label data-testid="work-item-field.rich-text.description.label" style="display:block"><div style="font-size:12px;color:#505258">설명</div></label>
+      <div><div data-testid="work-item-field.rich-text.description.tag-group"><div data-testid="fields.description-editor-work-item" id="wi-slot">${WORK_ITEM_READ}</div></div></div>
+     </div>
+    </div>
+   </div>
+  </div>
+</main></div>
+<script>
+  // Jira(React) 흉내: 루트에 위임된 click. 필드(role=button) 안 아무 데나 누르면 편집이 열린다
+  window.__editCount = 0; window.__expandCount = 0; window.__toolbarClicks = 0; window.__viewerCount = 0;
+  const READ = ${JSON.stringify(WORK_ITEM_READ)}, EDITOR = ${JSON.stringify(EDITOR)};
+  const slot = document.getElementById('wi-slot');
+  const reading = () => !!slot.querySelector('[data-testid="issue.views.field.rich-text.description"]');
+  document.getElementById('jira-root').addEventListener('click', (e) => {
+    if (e.target.closest('[data-testid="editor-primary-toolbar"] button')) { window.__toolbarClicks++; return; }
+    if (e.target.closest('#native-cancel')) { slot.innerHTML = READ; return; }
+    if (e.target.closest('#native-save')) { slot.innerHTML = READ; return; }
+    if (e.target.closest('#wi-toggle')) { window.__expandCount++; document.getElementById('wi-trunc').style.maxHeight = 'none'; return; }
+    if (e.target.closest('[data-testid="media-card-view"]')) { window.__viewerCount++; return; }
+    if (e.target.closest('a')) return;
+    if (!e.target.closest('[data-testid="work-item-field.rich-text.description.unpinned-field"]') || !reading()) return;
+    window.__editCount++; slot.innerHTML = EDITOR;
+  });
+</script>`);
+export const jiraWorkItem = workItemPage('NPT-180');
+
 // ---------------------------------------------------------------- Jira 보드
 const today = new Date();
 const iso = (d) => d.toISOString();

@@ -160,6 +160,9 @@ export const RENDERER_MEDIA_CARD = '[data-testid="media-card-view"]';
  */
 export const DESCRIPTION_EDIT_BUTTON = 'button[aria-label$="edit"]';
 
+/** 2026-12 구조의 `설명` 라벨. `<label>` 요소이고 첫 자식 div 에 글자가 있다 */
+export const WORK_ITEM_DESCRIPTION_LABEL = '[data-testid="work-item-field.rich-text.description.label"]';
+
 /**
  * `설명` 라벨 줄. 버튼을 이 안쪽 flex 줄에 붙인다.
  *
@@ -167,9 +170,22 @@ export const DESCRIPTION_EDIT_BUTTON = 'button[aria-label$="edit"]';
  * x 261 에서 끝나고 706 까지 445px 가 비어 있었다.
  *
  * 2026-11 구조에서는 라벨이 글자뿐인 `h2` 이고 부모(`…description.heading-with-draft`)가 flex 줄이다.
- * 줄 고르기는 `descriptionLabel.ts` 가 한다.
+ * 2026-12 구조에서는 `label[work-item-field.rich-text.description.label] > div "설명"` 이다. 둘 다 block 이라
+ * flex 줄이 없다(실측 2026-12-01). 줄 고르기는 `descriptionLabel.ts` 가 한다.
  */
-export const DESCRIPTION_LABEL = '[data-testid="issue.views.issue-base.common.description.label"]';
+export const DESCRIPTION_LABEL = '[data-testid="issue.views.issue-base.common.description.label"], '
+  + `${WORK_ITEM_DESCRIPTION_LABEL}`;
+
+/**
+ * 설명 **필드 전체**를 덮는 클릭 영역(2026-12 구조).
+ *
+ * `div[work-item-field.rich-text.description.unpinned-field][role="button"][tabindex="0"]` 가 라벨 · 본문 ·
+ * `전체 설명 표시` 토글을 모두 감싸고 `onClick` 으로 편집을 연다. 라벨 `설명` 글자를 눌러도 편집이 열린다
+ * (실측 2026-12-01, NPT-669). 편집 중에도 이 요소는 남고 그 안에 편집기가 들어온다.
+ *
+ * 고정(pin)한 필드는 testid 끝이 다를 수 있어 접두사로 잡는다 `[미정]`.
+ */
+export const DESCRIPTION_CLICK_AREA = '[data-testid^="work-item-field.rich-text.description."][role="button"]';
 
 /** 설명 편집 취소 기능. */
 export const DESCRIPTION_EDIT_ACTIONS_ROOT = 'jira-description-edit-actions';

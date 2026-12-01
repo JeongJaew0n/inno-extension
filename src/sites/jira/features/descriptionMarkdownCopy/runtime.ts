@@ -16,7 +16,7 @@ import { FEATURE_ROOT_ATTRIBUTE } from '../../../../platform/runtime/featureRoot
 import { DESIGN_TOKENS } from '../../../../platform/design/tokens';
 import { BUTTON_CSS } from '../../../../platform/design/parts';
 import type { FeatureRuntime, PageContext } from '../../../../platform/runtime/types';
-import { findDescriptionLabelRow } from '../../descriptionLabel';
+import { findDescriptionLabelRow, fitHostToLabelRow, isolateFromDescriptionField } from '../../descriptionLabel';
 import { fetchMediaImagesAsDataUris } from '../../api/media';
 import { describeCopyResult, rendererToMarkdownWithImages, type CopiedMarkdown } from '../../rendererMarkdown';
 import { parseJiraBoardUrl, parseJiraIssueUrl } from '../../routes';
@@ -167,7 +167,9 @@ export function createDescriptionMarkdownCopyRuntime(): FeatureRuntime {
       }, feedbackMs);
     });
 
+    isolateFromDescriptionField(nextHost);
     anchor.append(nextHost);
+    fitHostToLabelRow(anchor, nextHost);
     return nextHost;
   }
 

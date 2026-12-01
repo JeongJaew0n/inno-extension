@@ -254,6 +254,89 @@ const suites = {
     R.check('Jira 업무(빈 설명)', '방지 켜짐 — 편집 버튼으로 진입', await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);
   },
 
+  // 2026-12 업무 화면: 주소가 `/jira/browse/…`, 설명 필드 전체(라벨 포함)가 `role="button"` 클릭 영역이다
+  async jiraWorkItem() {
+    const map = (url) => (new URL(url).pathname === '/jira/browse/NPT-180' ? site.jiraWorkItem : null);
+    map.binary = site.mediaBinary;
+    const p = await b.newPage('jira-work-item', map);
+    await p.goto('https://pms-innogrid.atlassian.net/jira/browse/NPT-180', 3000);
+    const A = 'Jira 업무(2026-12)';
+    for (const [root, n] of [['jira-issue-link-copy', 1], ['jira-description-markdown-copy', 1], ['jira-description-edit-lock', 1]]) {
+      const c = await hosts(p, root);
+      R.check(A, `${root} 주입`, c === n, `${c}개`);
+    }
+    const LABEL = `document.querySelector('[data-testid="work-item-field.rich-text.description.label"]')`;
+    const place = await p.ev(`(() => {
+      const label = ${LABEL}, text = label.firstElementChild;
+      const lock = ${sroot('jira-description-edit-lock')}, copy = ${sroot('jira-description-markdown-copy')};
+      const t = document.createRange(); t.selectNodeContents(text.firstChild); const tr = t.getBoundingClientRect();
+      const lr = lock.getBoundingClientRect(), cr = copy.getBoundingClientRect();
+      return { inText: lock.parentElement === text && copy.parentElement === text, order: lock.nextElementSibling === copy,
+        sameLine: Math.abs((lr.top + lr.bottom) / 2 - (tr.top + tr.bottom) / 2) < 6 && Math.abs((cr.top + cr.bottom) / 2 - (tr.top + tr.bottom) / 2) < 6,
+        gap: Math.round(lr.left - tr.right) };
+    })()`);
+    R.check(A, '설명 버튼이 라벨 글자 줄에 inline 으로 — 클릭 편집 방지 → Markdown 복사', place.inText && place.order && place.sameLine, JSON.stringify(place));
+    R.check(A, '라벨 글자와 버튼 사이 간격 8px', place.gap >= 6 && place.gap <= 10, `${place.gap}px`);
+    await cssIntegrity(p, A);
+
+    // 앞 스위트가 남긴 막힘 상태를 끈 상태로 맞춘다
+    const LOCK = `${sroot('jira-description-edit-lock')}.shadowRoot`;
+    const setLock = async (on) => {
+      if ((await p.ev(`${LOCK}.querySelector('[data-lock]').checked`)) !== on) await p.clickEl(`${LOCK}.querySelector('.inno-switch')`);
+      await wait(700);
+      return p.ev(`${LOCK}.querySelector('[data-lock]').checked`);
+    };
+    R.check(A, '방지 꺼짐으로 시작', (await setLock(false)) === false, '');
+    R.check(A, '스위치를 눌러도 필드 편집이 열리지 않는다', await p.ev('__editCount') === 0, `editCount=${await p.ev('__editCount')}`);
+    await p.clickEl(`${sroot('jira-description-markdown-copy')}.shadowRoot.querySelector('button')`);
+    await wait(1200);
+    const copyLabel = await p.ev(`${sroot('jira-description-markdown-copy')}.shadowRoot.querySelector('[data-copy-label]').textContent`);
+    R.check(A, 'Markdown 복사 — 동작한다', copyLabel.startsWith('복사됨'), copyLabel);
+    R.check(A, 'Markdown 복사를 눌러도 필드 편집이 열리지 않는다(전파 차단)', await p.ev('__editCount') === 0, `editCount=${await p.ev('__editCount')}`);
+    const md = await p.clipboard();
+    R.check(A, 'Markdown 복사 — 접힌 본문도 전부', md.includes('## 목표') && md.includes('| 이름 | 값 |'), md.replace(/\n/g, '⏎').slice(0, 80));
+    const link = await (async () => { await p.clickEl(`${sroot('jira-issue-link-copy')}.shadowRoot.querySelectorAll('button')[1]`); await wait(400); return p.clipboard(); })();
+    R.check(A, '`/jira/browse/…` 주소에서 업무 링크 복사(제목포함)', link.includes('NPT-180') && link.includes('새 업무 화면 확인'), link);
+
+    // 방지 꺼짐: 라벨 글자만 눌러도 Jira 가 편집을 연다
+    await p.clickEl(`${LABEL}.firstElementChild`);
+    R.check(A, '방지 꺼짐 — 라벨 클릭 → 편집 진입(Jira 기본)', await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);
+    await p.clickEl(`${sroot('jira-description-edit-actions')}.shadowRoot.querySelector('[data-action="cancel"]')`);
+    await wait(400);
+    R.check(A, '우리 취소 → 읽기 상태 · 편집이 다시 열리지 않음', await p.ev(`!!document.querySelector('[data-testid="issue.views.field.rich-text.description"]')`) && await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);
+
+    // 방지 켜짐: 필드 어디를 눌러도 편집이 안 열린다. 토글 · 이미지는 그대로
+    R.check(A, '방지 켜짐', (await setLock(true)) === true, '');
+    const textRect = (expr) => `(() => { const el = ${expr}; const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return [b.left + 4, (b.top + b.bottom) / 2]; })()`;
+    let [x, y] = await p.ev(textRect(`${LABEL}.firstElementChild.firstChild`));
+    await p.click(x, y);
+    R.check(A, '방지 켜짐 — 라벨 글자 클릭해도 편집 안 됨', await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);
+    [x, y] = await p.ev(`(() => { const r = ${LABEL}.getBoundingClientRect(); return [r.right - 20, (r.top + r.bottom) / 2]; })()`);
+    await p.click(x, y);
+    R.check(A, '방지 켜짐 — 라벨 줄 빈 곳 클릭해도 편집 안 됨', await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);
+    await p.clickEl(`document.querySelector('#wi-slot .ak-renderer-document p')`);
+    R.check(A, '방지 켜짐 — 본문 클릭해도 편집 안 됨', await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);
+    await p.clickEl(`document.getElementById('wi-toggle')`);
+    R.check(A, '방지 켜짐 — `전체 설명 표시` 는 펼친다', await p.ev('__expandCount') === 1, `expandCount=${await p.ev('__expandCount')}`);
+    await p.clickEl(`document.querySelector('#wi-slot [data-testid="media-card-view"]')`);
+    R.check(A, '방지 켜짐 — 이미지 클릭은 뷰어를 연다', await p.ev('__viewerCount') === 1, `viewerCount=${await p.ev('__viewerCount')}`);
+    R.check(A, '방지 켜짐 — 토글 · 이미지로 편집 안 됨', await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);
+
+    // 편집은 우리 `편집` 으로. 편집 중에는 필드 안 클릭(툴바)을 막지 않는다
+    await p.clickEl(`${LOCK}.querySelector('[data-edit]')`);
+    await wait(400);
+    R.check(A, '방지 켜짐 — 편집 버튼으로 진입', await p.ev(`!!document.querySelector('[data-testid="issue.views.field.rich-text.editor-container"]')`), '');
+    await p.clickEl(`document.querySelector('#wi-slot [data-testid="editor-primary-toolbar"] button')`);
+    R.check(A, '방지 켜짐 · 편집 중 — 툴바 클릭은 막지 않는다', await p.ev('__toolbarClicks') === 1, `toolbarClicks=${await p.ev('__toolbarClicks')}`);
+    const actionsInText = await p.ev(`${sroot('jira-description-edit-actions')}?.parentElement === ${LABEL}.firstElementChild`);
+    R.check(A, '편집 중 — 저장·취소가 라벨 글자 줄에', actionsInText, '');
+    await p.shot(`${SP}/jira-work-item-edit.png`);
+    await p.clickEl(`${sroot('jira-description-edit-actions')}.shadowRoot.querySelector('[data-action="cancel"]')`);
+    await wait(400);
+    R.check(A, '우리 취소 → 읽기 상태', await p.ev(`!!document.querySelector('[data-testid="issue.views.field.rich-text.description"]')`), '');
+    await p.shot(`${SP}/jira-work-item.png`);
+  },
+
   // 2026-12 업무 모달: `work-item-modal.*`. 전체 폭 토글 자리 · CSS · 제목 읽기
   async jiraWorkItemBoard() {
     const map = (url) => (/\/boards\/2150/.test(new URL(url).pathname) ? site.jiraWorkItemBoard : null);
