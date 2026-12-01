@@ -110,13 +110,16 @@ export const jiraIssueEmpty = issuePage('NPT-170', READ_EMPTY);
 //   이 필드의 `onClick` 이 편집을 연다 — **라벨 글자를 눌러도** 열린다.
 // - 라벨은 `label > div "설명"` 이고 둘 다 block 이다. flex 줄이 없다.
 // - 본문은 접혀 있어도(max-height) 렌더러에 전부 들어 있다. 토글은 펼치기만 하고 편집을 열지 않는다.
+// breadcrumb 줄. 실측(2026-12-01) 모양: `flex-wrap: wrap`(gap 4px 12px) 줄 > div(max-width 100%) > div(flex, min-width 0) > nav(overflow: hidden, min-width 0) > ol > li > a.
+// nav 안에 버튼을 두면 좁은 곳(백로그 미리보기 패널 400px)에서 오른쪽이 잘린다. 업무 화면 픽스처는 좁게(200px) 둔다 — e2e 글꼴은 실제보다 좁아 260px 에서는 안 잘렸다.
+const BREADCRUMB_ROW = (link, style = '') => `<div data-e2e-breadcrumb-row style="display:flex;flex-wrap:wrap;gap:4px 12px;${style}"><div style="max-width:100%"><div style="display:flex;min-width:0"><nav style="overflow:hidden;height:29px;min-width:0"><ol style="display:flex;list-style:none;margin:0;padding:0"><li style="display:flex;min-width:0">${link}</li></ol></nav></div></div></div>`;
 const WORK_ITEM_READ = `<div data-testid="description-field.description-truncation.content" id="wi-trunc" style="position:relative;max-height:140px;overflow:hidden">
   <div><div><div tabindex="-1"><div>${READ}</div></div></div></div>
   <div><div style="position:absolute;bottom:0;left:0;display:flex;background:#fff"><button data-testid="description-field.description-truncation.toggle" id="wi-toggle">전체 설명 표시</button></div></div>
 </div>`;
 const workItemPage = (key) => doc(`[${key}] Jira`, `
 <div id="jira-root"><main>
-  <nav><ol><li><a data-testid="issue.views.issue-base.foundation.breadcrumbs.current-issue.item" href="/browse/${key}">${key}</a></li></ol></nav>
+  ${BREADCRUMB_ROW(`<a data-testid="issue.views.issue-base.foundation.breadcrumbs.current-issue.item" href="/browse/${key}">${key}</a>`, 'width:200px')}
   <h1 data-testid="work.item.summary.heading">[공통] 새 업무 화면 확인</h1>
   <div data-testid="work-item.description-field-section">
    <div data-testid="work-item-field.rich-text.description.unpinned-field" role="button" tabindex="0" style="display:grid;position:relative;padding:0 8px;width:760px">
@@ -237,7 +240,7 @@ const WORK_ITEM_DIALOG = `<div data-testid="work-item-modal.modal-dialog--blanke
  <div data-testid="work-item-modal.modal-dialog--positioner" style="position:absolute;top:60px;bottom:59px;left:0;right:0;margin:0 auto;width:1000px;max-width:1000px">
   <div role="dialog" data-testid="work-item-modal.modal-dialog" style="width:900px;max-width:1000px;height:100%;background:#fff;padding:16px;box-sizing:border-box">
    <div style="display:flex;justify-content:space-between;align-items:center">
-    <nav><ol style="display:flex;list-style:none;margin:0;padding:0"><li><a data-testid="issue.views.issue-base.foundation.breadcrumbs.current-issue.item" href="/browse/NPT-150">NPT-150</a></li></ol></nav>
+    ${BREADCRUMB_ROW('<a data-testid="issue.views.issue-base.foundation.breadcrumbs.current-issue.item" href="/browse/NPT-150">NPT-150</a>')}
     <div><button data-testid="work-item-layout.layout-sidebar.minimise-button">⌄</button><button data-testid="work-item-layout.layout-sidebar.close-button">✕</button></div>
    </div>
    <h1 data-testid="work.item.summary.heading">새 모달 속 업무</h1>

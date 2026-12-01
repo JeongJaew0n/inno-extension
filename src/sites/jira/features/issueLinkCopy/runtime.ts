@@ -104,6 +104,58 @@ export function findBoardIssueScope(document: Document, issueKey: string): Board
   return null;
 }
 
+/**
+ * breadcrumb 링크 옆 어디에 버튼을 둘지 정한다.
+ *
+ * **2026-12 구조는 breadcrumb `nav` 가 `overflow: hidden` 이다.** 그 안(링크 바로 뒤)에 두면 폭이 좁은 곳
+ * (백로그 미리보기 패널 400px)에서 버튼 오른쪽이 잘린다. 버튼 묶음은 줄어들지 않고, 줄바꿈을 시켜도 `nav`
+ * 높이가 고정이라 위아래가 잘리고 업무 키까지 말줄임이 된다(실측 2026-12-01).
+ *
+ * 그런데 `nav` 를 담은 줄이 `flex-wrap: wrap`(gap 4px 12px)이다. 버튼을 **그 줄의 형제**로 두면 자리가 있을 때
+ * breadcrumb 옆에 붙고, 모자라면 다음 줄로 내려간다. 그런 줄을 못 찾으면(예전 구조) 링크 바로 뒤에 둔다.
+ *
+ * 줄은 `nav` 위로 몇 단계 안에서만 찾는다. 멀리 있는 wrap 줄은 breadcrumb 과 상관없는 영역일 수 있다.
+ */
+const BREADCRUMB_ROW_SEARCH_DEPTH = 6;
+
+interface IssueLinkMount {
+  /** 버튼을 붙일 기준. 줄 모드면 줄 안의 breadcrumb 묶음, 아니면 링크 자신 */
+  anchor: Element;
+  /** 줄의 형제로 붙는가 */
+  inRow: boolean;
+}
+
+function findIssueLinkMount(link: HTMLAnchorElement): IssueLinkMount {
+  const nav = typeof link.closest === 'function' ? link.closest('nav') : null;
+  const view = link.ownerDocument?.defaultView;
+  if (!nav || !view) return { anchor: link, inRow: false };
+
+  let child: Element = nav;
+  let row = nav.parentElement;
+  for (let depth = 0; row && depth < BREADCRUMB_ROW_SEARCH_DEPTH; depth += 1) {
+    const style = view.getComputedStyle(row);
+    if (style.display.includes('flex') && style.flexWrap === 'wrap') return { anchor: child, inRow: true };
+    child = row;
+    row = row.parentElement;
+  }
+  return { anchor: link, inRow: false };
+}
+
+function mountBesideIssueLink(link: HTMLAnchorElement): Pick<IssueViewTarget, 'isMountedAt' | 'mountHost'> {
+  return {
+    isMountedAt(host) {
+      return host.previousElementSibling === findIssueLinkMount(link).anchor;
+    },
+    mountHost(host) {
+      const { anchor, inRow } = findIssueLinkMount(link);
+      // 줄 모드에서는 줄의 gap(12px)이 간격을 만든다. 링크 옆 모드에서는 4px 를 준다.
+      host.style.marginInlineStart = inRow ? '0' : '4px';
+      host.style.alignSelf = inRow ? 'center' : '';
+      anchor.insertAdjacentElement('afterend', host);
+    },
+  };
+}
+
 function readIssueTitle(element: HTMLElement | null): string | null {
   if (!element) return null;
   const clone = element.cloneNode(true) as HTMLElement;
@@ -144,12 +196,7 @@ function resolveIssueViewTarget(context: PageContext): IssueViewTarget | null {
       issueTitle: readIssueTitle(titleElement),
       mountKind: boardIssueScope.mountKind,
       mountAnchorKind: boardIssueScope.issueLinkKind,
-      isMountedAt(host) {
-        return host.previousElementSibling === issueLink;
-      },
-      mountHost(host) {
-        issueLink.insertAdjacentElement('afterend', host);
-      },
+      ...mountBesideIssueLink(issueLink),
     };
   }
 
@@ -168,12 +215,7 @@ function resolveIssueViewTarget(context: PageContext): IssueViewTarget | null {
       issueTitle,
       mountKind: 'direct-link',
       mountAnchorKind: match.kind,
-      isMountedAt(host) {
-        return host.previousElementSibling === issueLink;
-      },
-      mountHost(host) {
-        issueLink.insertAdjacentElement('afterend', host);
-      },
+      ...mountBesideIssueLink(issueLink),
     };
   }
 

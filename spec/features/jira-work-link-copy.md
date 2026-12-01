@@ -64,6 +64,11 @@ Jira 보드에서 선택한 업무 번호 옆에 복사 버튼을 제공해, 업
 
 선택 업무 modal 또는 우측 preview panel의 현재 업무 번호 옆에 다음 두 버튼을 표시한다.
 
+2026-12 구조에서는 breadcrumb `nav` 가 `overflow: hidden` 이라 그 안에 두면 좁은 곳(백로그 미리보기 패널 400px)에서
+버튼 오른쪽이 잘린다. 그래서 `nav` 를 담은 `flex-wrap: wrap` 줄(gap 4px 12px)을 `nav` 위 6단계 안에서 찾아 **그 줄의 형제**로
+둔다. 자리가 있으면 breadcrumb 바로 옆(줄 gap 12px. 실제 화면은 `nav` 가 줄보다 조금 넓어 8px 로 보인다), 모자라면 다음 줄로 내려간다. 그런 줄이 없으면(예전 구조) 업무 번호 링크
+바로 뒤에 둔다(간격 4px).
+
 | 버튼 | 목적 | plain text 결과 |
 | --- | --- | --- |
 | `업무 링크 복사` | 가장 짧은 업무 참조 복사 | `NPT-38` |
@@ -209,6 +214,7 @@ Jira 보드는 같은 `selectedIssue`를 modal과 우측 preview panel 두 방�
 - 2026-08-04: 사용자 표시 명칭을 `이슈 링크 복사`에서 `업무 링크 복사`로 변경했다.
 - 2026-08-04: `업무 링크 복사(제목포함)` 버튼을 추가하고 현재 dialog 제목을 링크 뒤에 포함하는 clipboard 계약을 정의했다.
 - 2026-08-24: 보드 하위 view 중 `backlog`를 지원 route에 포함해 backlog에서 선택한 업무의 preview panel에서도 두 복사 동작을 사용할 수 있게 했다.
+- 2026-12-01: 백로그 미리보기 패널처럼 좁은 곳에서 `업무 링크 복사(제목포함)` 가 breadcrumb 끝에서 잘리던 것을 고쳤다. 버튼을 `overflow: hidden` 인 `nav` 밖, breadcrumb 줄(wrap)의 형제로 옮겼다. 줄바꿈만 시키는 방법은 `nav` 높이가 고정이라 위아래가 잘리고 업무 키까지 말줄임이 돼 버렸다(실측).
 - 2026-12-01: Jira 업무 화면 개편을 따라갔다. `/jira/browse/{업무번호}` 주소를 업무 화면으로 받고, 제목을 새 `work.item.summary.heading` 에서도 읽는다. 예전 코드로는 업무 화면에서 버튼이 안 붙었고, 보드 모달의 제목 포함 복사는 제목을 못 찾았다(코드 판단). [기록](../../docs/troubleshootings/project-specific/2026-12-01-jira-work-item-view-description-buttons-missing.md)
 
 ## 관련 자료

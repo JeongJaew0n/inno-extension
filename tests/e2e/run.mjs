@@ -277,6 +277,13 @@ const suites = {
     })()`);
     R.check(A, '설명 버튼이 라벨 글자 줄에 inline 으로 — 클릭 편집 방지 → Markdown 복사', place.inText && place.order && place.sameLine, JSON.stringify(place));
     R.check(A, '라벨 글자와 버튼 사이 간격 8px', place.gap >= 6 && place.gap <= 10, `${place.gap}px`);
+    // breadcrumb 줄이 좁으면 버튼이 nav 밖, 다음 줄로 내려가 다 보인다(nav 는 overflow: hidden)
+    const crumb = await p.ev(`(() => {
+      const h = ${sroot('jira-issue-link-copy')}, nav = document.querySelector('[data-e2e-breadcrumb-row] nav'), n = nav.getBoundingClientRect(), r = h.getBoundingClientRect();
+      const seen = [...h.shadowRoot.querySelectorAll('button')].every((b) => { const q = b.getBoundingClientRect(); return [q.left + 2, q.right - 2].every((x) => document.elementFromPoint(x, (q.top + q.bottom) / 2) === h); });
+      return { inRow: h.parentElement.hasAttribute('data-e2e-breadcrumb-row'), inNav: nav.contains(h), below: r.top >= n.bottom, seen };
+    })()`);
+    R.check(A, '좁은 breadcrumb 줄 — 링크 복사가 nav 밖 다음 줄에, 잘리지 않음', crumb.inRow && !crumb.inNav && crumb.below && crumb.seen, JSON.stringify(crumb));
     await cssIntegrity(p, A);
 
     // 앞 스위트가 남긴 막힘 상태를 끈 상태로 맞춘다
@@ -346,6 +353,8 @@ const suites = {
     const A = 'Jira 업무 모달(2026-12)';
     const lc = await hosts(p, 'jira-issue-link-copy');
     R.check(A, '모달 속 업무 링크 복사', lc === 1, `${lc}개`);
+    const crumb = await p.ev(`(() => { const h = ${sroot('jira-issue-link-copy')}, n = document.querySelector('[data-e2e-breadcrumb-row] nav').getBoundingClientRect(), r = h.getBoundingClientRect(); return { inRow: h.parentElement.hasAttribute('data-e2e-breadcrumb-row'), sameLine: Math.abs((r.top + r.bottom) / 2 - (n.top + n.bottom) / 2) < 4, gap: Math.round(r.left - n.right) }; })()`);
+    R.check(A, '넓은 breadcrumb 줄 — 링크 복사가 breadcrumb 바로 옆(줄 gap 12px)', crumb.inRow && crumb.sameLine && crumb.gap === 12, JSON.stringify(crumb));
     await p.clickEl(`${sroot('jira-issue-link-copy')}.shadowRoot.querySelectorAll('button')[1]`);
     await wait(400);
     const link = await p.clipboard();
