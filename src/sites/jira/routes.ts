@@ -11,7 +11,13 @@ export const JIRA_ORIGIN = 'https://pms-innogrid.atlassian.net';
  */
 const BOARD_PATH_PATTERN = /^\/jira\/software\/(?:c\/)?projects\/([^/]+)\/boards\/(\d+)(\/.*)?$/;
 const ISSUE_KEY_PATTERN = '[A-Z][A-Z0-9_]*-\\d+';
-const ISSUE_PATH_PATTERN = new RegExp(`^/(?:browse|issues)/(${ISSUE_KEY_PATTERN})/?$`);
+/**
+ * 업무 화면 주소. `/jira` 가 앞에 붙은 것도 받는다.
+ *
+ * 실측(2026-12-01): `/browse/NPT-669` 로 들어가면 Jira 가 `/jira/browse/NPT-669` 로 바꾼다. 한쪽만 받으면
+ * 업무 화면에서 링크 복사가 아무 말 없이 빠진다. 화면 안 링크(breadcrumb)는 여전히 `/browse/…` 다.
+ */
+const ISSUE_PATH_PATTERN = new RegExp(`^/(?:jira/)?(?:browse|issues)/(${ISSUE_KEY_PATTERN})/?$`);
 
 export interface JiraBoardRoute {
   boardId: string;

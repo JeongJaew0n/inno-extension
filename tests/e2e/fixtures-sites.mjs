@@ -188,6 +188,22 @@ ${relayScript(2148, 'SCRUM')}`);
 export const jiraNewKanbanBoard = doc('보드 2149', `${NEW_BOARD_BODY}
 ${relayScript(2149, 'KANBAN')}`);
 
+// 2026-12 업무 모달. testid 가 `work-item-modal.*` 로 바뀌었다. 크기 구조(positioner 1392 · 본체 1280)는 같다(실측 2026-12-01)
+const WORK_ITEM_DIALOG = `<div data-testid="work-item-modal.modal-dialog--blanket" style="position:fixed;inset:0;background:rgba(0,0,0,.2)">
+ <div data-testid="work-item-modal.modal-dialog--positioner" style="position:absolute;top:60px;bottom:59px;left:0;right:0;margin:0 auto;width:1000px;max-width:1000px">
+  <div role="dialog" data-testid="work-item-modal.modal-dialog" style="width:900px;max-width:1000px;height:100%;background:#fff;padding:16px;box-sizing:border-box">
+   <div style="display:flex;justify-content:space-between;align-items:center">
+    <nav><ol style="display:flex;list-style:none;margin:0;padding:0"><li><a data-testid="issue.views.issue-base.foundation.breadcrumbs.current-issue.item" href="/browse/NPT-150">NPT-150</a></li></ol></nav>
+    <div><button data-testid="work-item-layout.layout-sidebar.minimise-button">⌄</button><button data-testid="work-item-layout.layout-sidebar.close-button">✕</button></div>
+   </div>
+   <h1 data-testid="work.item.summary.heading">새 모달 속 업무</h1>
+  </div>
+ </div>
+</div>`;
+export const jiraWorkItemBoard = doc('보드 2150', `${NEW_BOARD_BODY}
+${WORK_ITEM_DIALOG}
+${relayScript(2150, 'SCRUM')}`);
+
 export const jiraApi = (url) => {
   const u = new URL(url);
   if (/\/rest\/agile\/1\.0\/board\/(?:2146|2148)\/sprint$/.test(u.pathname)) {

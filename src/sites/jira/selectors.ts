@@ -1,13 +1,19 @@
 export const ISSUE_LINK_COPY_ROOT = 'jira-issue-link-copy';
 
+/**
+ * 보드의 업무 모달. 2026-12 구조는 `work-item-modal.modal-dialog` 다(실측 2026-12-01, NPT 보드 2147).
+ * 예전 구조도 받는다.
+ */
 export const ISSUE_DIALOG =
-  '[role="dialog"][data-testid="issue.views.issue-details.issue-modal.modal-dialog"]';
+  '[role="dialog"][data-testid="issue.views.issue-details.issue-modal.modal-dialog"], '
+  + '[role="dialog"][data-testid="work-item-modal.modal-dialog"]';
 export const ISSUE_PREVIEW_PANEL =
   'section[data-testid="preview-panels.preview-panel"]';
 export const CURRENT_ISSUE_LINK =
   '[data-testid="issue.views.issue-base.foundation.breadcrumbs.current-issue.item"][href^="/browse/"]';
+/** 업무 제목. 2026-12 구조는 `h1[work.item.summary.heading]` 다(실측 2026-12-01). 예전 구조도 받는다 */
 export const CURRENT_ISSUE_TITLE =
-  '[data-testid="issue.views.issue-base.foundation.summary.heading"]';
+  '[data-testid="issue.views.issue-base.foundation.summary.heading"], [data-testid="work.item.summary.heading"]';
 
 /** 업무 모달 전체 폭 기능. */
 export const ISSUE_MODAL_WIDTH_ROOT = 'jira-issue-modal-width';
@@ -29,14 +35,24 @@ export const ISSUE_MODAL_WIDE_ATTRIBUTE = 'data-inno-jira-wide';
  *
  * 본체의 `width: 1280px`는 **뷰포트와 무관한 고정값**이라 화면을 넓혀도 그대로다.
  *
+ * 2026-12 구조는 testid 가 `work-item-modal.modal-dialog--positioner` 로 바뀌었고 크기는 같다
+ * (뷰포트 1512 에서 positioner 1392 · 본체 1280, 실측 2026-12-01).
+ *
+ * **선택자 목록(쉼표)이다.** CSS 에서 앞에 다른 선택자를 붙일 때는 `:is()` 로 감싼다.
+ *
  * docs/plans/jira-issue-modal-fullwidth/spec.md
  */
 export const ISSUE_MODAL_POSITIONER =
-  '[data-testid="issue.views.issue-details.issue-modal.modal-dialog--positioner"]';
+  '[data-testid="issue.views.issue-details.issue-modal.modal-dialog--positioner"], '
+  + '[data-testid="work-item-modal.modal-dialog--positioner"]';
 
-/** 모달 우상단의 `사이드바로 전환` 버튼. 토글 버튼을 이 왼쪽에 붙인다. */
+/**
+ * 모달 우상단의 `사이드바로 전환` 버튼. 토글 버튼을 이 왼쪽에 붙인다.
+ * 2026-12 구조는 `work-item-layout.layout-sidebar.minimise-button` 이다(실측 2026-12-01).
+ */
 export const ISSUE_MODAL_MINIMISE_BUTTON =
-  '[data-testid="issue-view-foundation.header.minimise-button.modal-minimise-button"]';
+  '[data-testid="issue-view-foundation.header.minimise-button.modal-minimise-button"], '
+  + '[data-testid="work-item-layout.layout-sidebar.minimise-button"]';
 
 /** 백로그 슬래시 템플릿 기능. */
 export const BACKLOG_SLASH_TEMPLATE_ROOT = 'jira-backlog-slash-template';

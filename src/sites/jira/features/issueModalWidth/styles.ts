@@ -26,20 +26,25 @@ import {
  *
  * docs/plans/jira-issue-modal-fullwidth/spec.md
  */
+// 두 선택자 모두 예전·2026-12 구조를 함께 담은 **목록**이다. `:is()` 로 감싸야 앞의 `html[…]` 조건이
+// 목록 전체에 걸린다 — 안 감싸면 뒤쪽 선택자에는 조건이 빠져 토글과 무관하게 늘 넓어진다.
+const POSITIONER = `:is(${ISSUE_MODAL_POSITIONER})`;
+const DIALOG = `:is(${ISSUE_DIALOG})`;
+
 const STYLE_TEXT = `
-html[${ISSUE_MODAL_WIDE_ATTRIBUTE}] ${ISSUE_MODAL_POSITIONER} {
+html[${ISSUE_MODAL_WIDE_ATTRIBUTE}] ${POSITIONER} {
   top: 0 !important;
   bottom: 0 !important;
   max-height: 100vh !important;
 }
 
-html[${ISSUE_MODAL_WIDE_ATTRIBUTE}] ${ISSUE_MODAL_POSITIONER},
-html[${ISSUE_MODAL_WIDE_ATTRIBUTE}] ${ISSUE_DIALOG} {
+html[${ISSUE_MODAL_WIDE_ATTRIBUTE}] ${POSITIONER},
+html[${ISSUE_MODAL_WIDE_ATTRIBUTE}] ${DIALOG} {
   width: 100vw !important;
   max-width: 100vw !important;
 }
 
-html[${ISSUE_MODAL_WIDE_ATTRIBUTE}] ${ISSUE_DIALOG} {
+html[${ISSUE_MODAL_WIDE_ATTRIBUTE}] ${DIALOG} {
   height: 100vh !important;
   max-height: 100vh !important;
 }

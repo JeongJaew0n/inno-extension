@@ -878,6 +878,18 @@ test('Jira 직접 업무 조회 URL을 파싱한다', () => {
   assert.equal(parseJiraIssueUrl('https://example.com/browse/NPT-123'), null);
 });
 
+// 실측(2026-12-01): `/browse/NPT-669` 로 들어가면 Jira 가 `/jira/browse/NPT-669` 로 바꾼다
+test('Jira 업무 주소 — `/jira` 가 앞에 붙은 것도 받는다', () => {
+  assert.deepEqual(
+    parseJiraIssueUrl('https://pms-innogrid.atlassian.net/jira/browse/NPT-669'),
+    { issueKey: 'NPT-669', url: 'https://pms-innogrid.atlassian.net/jira/browse/NPT-669' },
+  );
+  assert.equal(extractIssueKeyFromHref('/jira/browse/NPT-669'), 'NPT-669');
+  // 다른 `/jira/…` 화면은 업무 화면이 아니다
+  assert.equal(parseJiraIssueUrl('https://pms-innogrid.atlassian.net/jira/software/projects/NPT/boards/2147'), null);
+  assert.equal(parseJiraIssueUrl('https://pms-innogrid.atlassian.net/jira/browse/NPT-669/extra'), null);
+});
+
 test('Jira 보드 업무 scope는 modal이 없으면 우측 preview panel을 사용한다', () => {
   const panel = createFakeIssueScope(['/browse/NPT-144']);
   const target = findBoardIssueScope(createFakeIssueDocument({ panel }), 'NPT-144');

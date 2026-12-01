@@ -1,7 +1,7 @@
 # Jira 업무 링크 복사
 
 - 상태: Active
-- 최종 갱신일: 2026-08-14
+- 최종 갱신일: 2026-12-01
 - 내부 기능 ID: `issueLinkCopy`
 - 기본값: ON
 
@@ -45,7 +45,7 @@ Jira 보드에서 선택한 업무 번호 옆에 복사 버튼을 제공해, 업
 - Jira 서비스 전체 기능이 ON이다.
 - `업무 링크 복사` 기능이 ON이다.
 - 대상 origin이 `https://pms-innogrid.atlassian.net`이다.
-- Jira software board의 기본 화면 또는 `backlog` 화면이며 URL에 선택 업무가 존재하거나, URL이 `/browse/{업무번호}` 또는 `/issues/{업무번호}` 직접 업무 조회 주소다.
+- Jira software board의 기본 화면 또는 `backlog` 화면이며 URL에 선택 업무가 존재하거나, URL이 `/browse/{업무번호}` 또는 `/issues/{업무번호}` 직접 업무 조회 주소다. 앞에 `/jira` 가 붙은 주소(`/jira/browse/{업무번호}`)도 같다 — 2026-12 부터 Jira 가 `/browse/…` 를 이 주소로 바꾼다.
 - 선택 업무 상세 modal 또는 우측 preview panel에서 현재 업무 번호 링크를 찾을 수 있다.
 
 지원 URL의 개념적 형식은 다음과 같다.
@@ -209,6 +209,7 @@ Jira 보드는 같은 `selectedIssue`를 modal과 우측 preview panel 두 방�
 - 2026-08-04: 사용자 표시 명칭을 `이슈 링크 복사`에서 `업무 링크 복사`로 변경했다.
 - 2026-08-04: `업무 링크 복사(제목포함)` 버튼을 추가하고 현재 dialog 제목을 링크 뒤에 포함하는 clipboard 계약을 정의했다.
 - 2026-08-24: 보드 하위 view 중 `backlog`를 지원 route에 포함해 backlog에서 선택한 업무의 preview panel에서도 두 복사 동작을 사용할 수 있게 했다.
+- 2026-12-01: Jira 업무 화면 개편을 따라갔다. `/jira/browse/{업무번호}` 주소를 업무 화면으로 받고, 제목을 새 `work.item.summary.heading` 에서도 읽는다. 예전 코드로는 업무 화면에서 버튼이 안 붙었고, 보드 모달의 제목 포함 복사는 제목을 못 찾았다(코드 판단). [기록](../../docs/troubleshootings/project-specific/2026-12-01-jira-work-item-view-description-buttons-missing.md)
 
 ## 관련 자료
 

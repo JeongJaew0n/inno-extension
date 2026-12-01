@@ -1,7 +1,7 @@
 # Jira 업무 모달 전체 폭
 
 - 상태: Active
-- 최종 갱신일: 2026-09-15
+- 최종 갱신일: 2026-12-01
 - 내부 기능 ID: `issueModalWidth`
 - 기본값: OFF
 
@@ -69,7 +69,9 @@ Jira에는 이를 넓히는 수단이 없다.
 
 ### 선택자 규칙
 
-`data-testid`만 사용한다. Jira의 원자 CSS 클래스는 빌드마다 해시가 바뀌므로 선택자로 쓰지 않는다. `!important`가 필요하다. 그 원자 클래스를 특이도로 이길 수 없기 때문이다.
+`data-testid`만 사용한다. 2026-12 구조는 `work-item-modal.modal-dialog` · `work-item-modal.modal-dialog--positioner` · `work-item-layout.layout-sidebar.minimise-button` 이고 크기 구조는 같다. 예전 것과 함께 **선택자 목록**으로 받으므로 CSS 에서는 `html[data-inno-jira-wide] :is(…)` 로 감싼다 — 안 감싸면 목록 뒤쪽에 속성 조건이 빠져 토글과 무관하게 늘 넓어진다.
+
+Jira의 원자 CSS 클래스는 빌드마다 해시가 바뀌므로 선택자로 쓰지 않는다. `!important`가 필요하다. 그 원자 클래스를 특이도로 이길 수 없기 때문이다.
 
 ## 설정과 기본값
 
@@ -116,6 +118,7 @@ Jira에는 이를 넓히는 수단이 없다.
 
 ## 변경 이력
 
+- 2026-12-01: Jira 업무 모달 개편(testid `work-item-modal.*`)으로 버튼이 안 붙던 것을 고쳤다. 실제 모달에서 1280 → 뷰포트 폭 → 1280 왕복을 확인했다(소스 주입). [기록](../../docs/troubleshootings/project-specific/2026-12-01-jira-work-item-view-description-buttons-missing.md)
 - 2026-09-15: 기능을 추가했다. 보드 업무 모달의 폭·높이 제한을 풀어 뷰포트 전체 크기로 넓히는 토글을 모달 헤더에 제공한다. 기본값은 OFF다.
 
 ## 관련 자료

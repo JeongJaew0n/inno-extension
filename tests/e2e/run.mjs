@@ -254,6 +254,34 @@ const suites = {
     R.check('Jira 업무(빈 설명)', '방지 켜짐 — 편집 버튼으로 진입', await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);
   },
 
+  // 2026-12 업무 모달: `work-item-modal.*`. 전체 폭 토글 자리 · CSS · 제목 읽기
+  async jiraWorkItemBoard() {
+    const map = (url) => (/\/boards\/2150/.test(new URL(url).pathname) ? site.jiraWorkItemBoard : null);
+    map.api = site.jiraApi;
+    const p = await b.newPage('jira-work-item-board', map);
+    await p.goto('https://pms-innogrid.atlassian.net/jira/software/projects/NPT/boards/2150?selectedIssue=NPT-150', 3000);
+    const A = 'Jira 업무 모달(2026-12)';
+    const lc = await hosts(p, 'jira-issue-link-copy');
+    R.check(A, '모달 속 업무 링크 복사', lc === 1, `${lc}개`);
+    await p.clickEl(`${sroot('jira-issue-link-copy')}.shadowRoot.querySelectorAll('button')[1]`);
+    await wait(400);
+    const link = await p.clipboard();
+    R.check(A, '업무 링크 복사(제목포함) — 새 제목(work.item.summary.heading)을 읽는다', link.includes('NPT-150') && link.includes('새 모달 속 업무'), link);
+    const wide = await hosts(p, 'jira-issue-modal-width');
+    R.check(A, '전체 폭 토글 주입 (Popup 에서 켠 설정 반영)', wide === 1, `${wide}개`);
+    R.check(A, '전체 폭 토글이 새 최소화 버튼 바로 왼쪽', await p.ev(`${sroot('jira-issue-modal-width')}?.nextElementSibling?.getAttribute('data-testid') === 'work-item-layout.layout-sidebar.minimise-button'`), '');
+    const dialogWidth = () => p.ev(`Math.round(document.querySelector('[data-testid="work-item-modal.modal-dialog"]').getBoundingClientRect().width)`);
+    const before = await dialogWidth();
+    await p.clickEl(`${sroot('jira-issue-modal-width')}.shadowRoot.querySelector('button')`);
+    await wait(300);
+    const after = await dialogWidth();
+    const vw = await p.ev('innerWidth');
+    R.check(A, '전체 폭 켜기 → 모달이 뷰포트 폭', before === 900 && after === vw, `${before} → ${after} (뷰포트 ${vw})`);
+    await p.clickEl(`${sroot('jira-issue-modal-width')}.shadowRoot.querySelector('button')`);
+    await wait(300);
+    R.check(A, '전체 폭 끄기 → 원래 폭', await dialogWidth() === 900, `${await dialogWidth()}`);
+  },
+
   async jiraBoard() {
     const map = (url) => (/\/boards\/2146/.test(new URL(url).pathname) ? site.jiraBoard(new URL(url).searchParams.has('selectedIssue')) : null);
     map.api = site.jiraApi;
