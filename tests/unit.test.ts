@@ -23,6 +23,9 @@ import { listContentIndent } from '../src/platform/markdown/format';
 import { bytesToBase64, isMediaImageUrl, toDataUri } from '../src/sites/jira/api/media';
 import { describeCopyResult } from '../src/sites/jira/rendererMarkdown';
 import { parseCommentId } from '../src/sites/jira/features/commentMarkdownCopy/contracts';
+import { findNearestRelayRefetch, isRelayRefetch } from '../src/sites/jira/issueRefresh/fiber';
+import { readIssueRefreshResponse } from '../src/sites/jira/issueRefresh/contract';
+import { describeRefreshResult } from '../src/sites/jira/features/issueRefresh/contracts';
 import { createUpdateScheduler } from '../src/platform/runtime/updateScheduler';
 import { createDefaultSettings } from '../src/platform/settings/defaults';
 import { getSettings, saveSettings } from '../src/platform/settings/repository';
@@ -3612,4 +3615,72 @@ test('ERDCloud 경고 레이어는 지우지 않고 !important 로 숨긴다', a
   assert.doesNotMatch(runtime, /AD_BLOCK_WARNING_OVERLAY\)[^;]*\.remove\(\)/);
   // 사이트 감지 코드·광고에는 손대지 않는다.
   assert.doesNotMatch(runtime, /adsbygoogle|<ins|innerHTML/);
+});
+
+
+test('업무 새로고침 — Relay refetch 를 이름이 아니라 모양으로 알아본다', () => {
+  // 실측 모양: 인자 둘, 옵션 키 `UNSTABLE_renderPolicy` 를 읽는다(압축해도 속성 이름은 남는다)
+  const refetch = function (variables: unknown, options: { UNSTABLE_renderPolicy?: string } | undefined) {
+    return [variables, options?.UNSTABLE_renderPolicy];
+  };
+  assert.equal(isRelayRefetch(refetch), true);
+  assert.equal(isRelayRefetch(function (a: unknown) { return (a as { UNSTABLE_renderPolicy?: string }).UNSTABLE_renderPolicy; }), false, '인자가 하나');
+  assert.equal(isRelayRefetch(function (a: unknown, b: unknown) { return [a, b]; }), false, '옵션 키를 안 읽는다');
+  assert.equal(isRelayRefetch('UNSTABLE_renderPolicy'), false);
+});
+
+test('업무 새로고침 — 대상 요소에서 위로 올라가 가장 가까운 refetch 를 hook 목록에서 찾는다', () => {
+  const near = function (v: unknown, o: { UNSTABLE_renderPolicy?: string }) { return [v, o.UNSTABLE_renderPolicy]; };
+  const far = function (v: unknown, o: { UNSTABLE_renderPolicy?: string }) { return [o.UNSTABLE_renderPolicy, v]; };
+  const other = function (a: unknown, b: unknown) { return [a, b]; };
+  // hook 은 연결 리스트다. useCallback 은 [함수, 의존성] 으로 남는다
+  const hooks = (...states: unknown[]) => states.reduceRight<unknown>((next, memoizedState) => ({ memoizedState, next }), null);
+  const workItem = { memoizedState: hooks({ current: 1 }, [other, []], [near, []]), return: { memoizedState: hooks([far, []]), return: null } };
+  const element = { ['__reactFiber$abc']: { memoizedState: null, return: { memoizedState: 'div', return: workItem } } };
+  assert.equal(findNearestRelayRefetch(element as unknown as Element), near);
+
+  // 함수 그대로 남은 hook 도 받는다
+  const direct = { ['__reactFiber$x']: { memoizedState: hooks(near), return: null } };
+  assert.equal(findNearestRelayRefetch(direct as unknown as Element), near);
+
+  assert.equal(findNearestRelayRefetch({ ['__reactFiber$x']: { memoizedState: hooks([other, []]), return: null } } as unknown as Element), null);
+  assert.equal(findNearestRelayRefetch({} as Element), null);
+  assert.equal(findNearestRelayRefetch(null), null);
+});
+
+test('업무 새로고침 — 브리지 응답을 결과로 읽고 버튼 라벨로 옮긴다', () => {
+  assert.deepEqual(readIssueRefreshResponse({ requestId: 'r', ok: true }), { ok: true });
+  assert.deepEqual(readIssueRefreshResponse({ ok: false, reason: 'not-found', message: '없음' }), { ok: false, reason: 'not-found', message: '없음' });
+  // 모양이 깨지면 실패로 본다
+  assert.deepEqual(readIssueRefreshResponse({ ok: 'yes', reason: 'weird' }), { ok: false, reason: 'failed' });
+
+  assert.equal(describeRefreshResult({ ok: true }).label, '새로고침됨');
+  assert.equal(describeRefreshResult({ ok: false, reason: 'not-found' }).label, '새로고침 불가');
+  assert.equal(describeRefreshResult({ ok: false, reason: 'failed', message: '403' }).title, '403');
+  assert.equal(describeRefreshResult({ ok: false, reason: 'timeout' }).label, '응답 없음');
+  assert.ok(describeRefreshResult({ ok: false, reason: 'failed' }).holdMs > describeRefreshResult({ ok: true }).holdMs, '실패는 더 오래 보인다');
+});
+
+test('업무 새로고침 — 누를 때만 network-only 로 부르고, 편집 중에는 막는다', async () => {
+  const runtime = await readFile('src/sites/jira/features/issueRefresh/runtime.ts', 'utf8');
+  const bridge = await readFile('src/sites/jira/issueRefresh/mainBridge.ts', 'utf8');
+  // 화면을 맞추는 것만으로는 부르지 않는다
+  const reconcile = runtime.slice(runtime.indexOf('reconcile(context: PageContext)'));
+  assert.doesNotMatch(reconcile, /requestIssueRefresh|refresh\(/);
+  assert.match(runtime, /button\.addEventListener\('click'[\s\S]*void refresh\(document, anchor\)/);
+  // 클릭 시점에도 편집 여부를 다시 본다
+  assert.match(runtime, /if \(busy \|\| hasOpenEditor\(document\)\) return;/);
+  // 설명 줄이 role=button 필드 안이다. 전파를 끊는다
+  assert.match(runtime, /isolateFromDescriptionField\(next\)/);
+  // 저장소 값이 아니라 서버에서 다시 받는다
+  assert.match(bridge, /fetchPolicy: 'network-only'/);
+  // 우리 코드는 요청을 만들지 않는다 — Jira 자기 refetch 를 부를 뿐이다
+  assert.doesNotMatch(bridge + runtime, /\bfetch\s*\(/);
+
+  assert.equal(findFeatureDescriptor('jira', 'issueRefresh').usesNetwork, true);
+  assert.equal(findFeatureDescriptor('jira', 'issueRefresh').defaultEnabled, true);
+  const content = await readFile('src/sites/jira/content.ts', 'utf8');
+  assert.match(content, /createIssueRefreshRuntime\(\),/);
+  const main = await readFile('src/sites/jira/main.ts', 'utf8');
+  assert.match(main, /installIssueRefreshBridge\(\);/);
 });

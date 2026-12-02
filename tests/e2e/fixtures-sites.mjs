@@ -148,6 +148,21 @@ const workItemPage = (key) => doc(`[${key}] Jira`, `
     if (!e.target.closest('[data-testid="work-item-field.rich-text.description.unpinned-field"]') || !reading()) return;
     window.__editCount++; slot.innerHTML = EDITOR;
   });
+  // React fiber · Relay refetch 흉내(실측 2026-12-02): 설명 라벨 글자 div 에서 .return 으로 올라가면 WorkItem 의
+  // hook 목록에 useCallback([refetch, deps]) 이 있다. refetch 는 인자 둘에 옵션 키 UNSTABLE_renderPolicy 를 읽는다.
+  window.__refetchCount = 0; window.__refetchPolicy = null;
+  const refetch = function (variables, options) {
+    window.__refetchCount++; window.__refetchPolicy = options && options.fetchPolicy;
+    void (options && options.UNSTABLE_renderPolicy);
+    setTimeout(() => {
+      document.querySelector('[data-testid="work.item.summary.heading"]').textContent = '[공통] 새 업무 화면 확인 (갱신 ' + window.__refetchCount + ')';
+      options && options.onComplete && options.onComplete(null);
+    }, 150);
+  };
+  const hook = (memoizedState, next = null) => ({ memoizedState, next });
+  const workItem = { memoizedState: hook({ current: null }, hook([function () {}, []], hook([refetch, []]))), return: null };
+  document.querySelector('[data-testid="work-item-field.rich-text.description.label"]').firstElementChild['__reactFiber$e2e'] =
+    { memoizedState: null, return: { memoizedState: null, return: workItem } };
 </script>`);
 export const jiraWorkItem = workItemPage('NPT-180');
 

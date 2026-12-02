@@ -261,7 +261,7 @@ const suites = {
     const p = await b.newPage('jira-work-item', map);
     await p.goto('https://pms-innogrid.atlassian.net/jira/browse/NPT-180', 3000);
     const A = 'Jira 업무(2026-12)';
-    for (const [root, n] of [['jira-issue-link-copy', 1], ['jira-description-markdown-copy', 1], ['jira-description-edit-lock', 1]]) {
+    for (const [root, n] of [['jira-issue-link-copy', 1], ['jira-description-markdown-copy', 1], ['jira-description-edit-lock', 1], ['jira-issue-refresh', 1]]) {
       const c = await hosts(p, root);
       R.check(A, `${root} 주입`, c === n, `${c}개`);
     }
@@ -305,9 +305,32 @@ const suites = {
     const link = await (async () => { await p.clickEl(`${sroot('jira-issue-link-copy')}.shadowRoot.querySelectorAll('button')[1]`); await wait(400); return p.clipboard(); })();
     R.check(A, '`/jira/browse/…` 주소에서 업무 링크 복사(제목포함)', link.includes('NPT-180') && link.includes('새 업무 화면 확인'), link);
 
-    // 방지 꺼짐: 라벨 글자만 눌러도 Jira 가 편집을 연다
-    await p.clickEl(`${LABEL}.firstElementChild`);
+    // 업무 새로고침: 라벨 줄 끝, 누르면 Jira 자기 refetch 를 network-only 로 부른다. 필드 편집은 안 열린다
+    const REFRESH = `${sroot('jira-issue-refresh')}.shadowRoot`;
+    const refreshPlace = await p.ev(`(() => {
+      const h = ${sroot('jira-issue-refresh')}, text = ${LABEL}.firstElementChild, copy = ${sroot('jira-description-markdown-copy')};
+      const r = h.getBoundingClientRect(), c = copy.getBoundingClientRect();
+      return { inText: h.parentElement === text, last: text.lastElementChild === h, afterCopy: r.left >= c.right, sameLine: Math.abs((r.top + r.bottom) / 2 - (c.top + c.bottom) / 2) < 6 };
+    })()`);
+    R.check(A, '새로고침 — 라벨 줄 끝(Markdown 복사 뒤) 같은 줄', refreshPlace.inText && refreshPlace.last && refreshPlace.afterCopy && refreshPlace.sameLine, JSON.stringify(refreshPlace));
+    await p.clickEl(`${REFRESH}.querySelector('button')`);
+    await wait(600);
+    const refreshed = await p.ev(`({ n: __refetchCount, policy: __refetchPolicy, label: ${REFRESH}.querySelector('[data-refresh-label]').textContent, title: document.querySelector('[data-testid="work.item.summary.heading"]').textContent, target: document.querySelectorAll('[data-inno-issue-refresh-target]').length })`);
+    R.check(A, '새로고침 — refetch 1회 · network-only · 새로고침됨', refreshed.n === 1 && refreshed.policy === 'network-only' && refreshed.label === '새로고침됨', JSON.stringify(refreshed));
+    R.check(A, '새로고침 — 화면이 갱신되고 임시 표식이 남지 않는다', refreshed.title.includes('갱신 1') && refreshed.target === 0, JSON.stringify(refreshed));
+    R.check(A, '새로고침을 눌러도 필드 편집이 열리지 않는다(전파 차단)', await p.ev('__editCount') === 0, `editCount=${await p.ev('__editCount')}`);
+
+    // 방지 꺼짐: 라벨 글자만 눌러도 Jira 가 편집을 연다. 줄 가운데에는 우리 버튼이 있을 수 있어 `설명` 글자 위를 누른다
+    {
+      const [lx, ly] = await p.ev(`(() => { const r = document.createRange(); r.selectNodeContents(${LABEL}.firstElementChild.firstChild); const b = r.getBoundingClientRect(); return [b.left + 4, (b.top + b.bottom) / 2]; })()`);
+      await p.click(lx, ly);
+    }
     R.check(A, '방지 꺼짐 — 라벨 클릭 → 편집 진입(Jira 기본)', await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);
+    await wait(2000); // 새로고침 결과 표시(1.5초)가 끝나야 편집 상태를 따른다
+    const editingRefresh = await p.ev(`(() => { const b = ${sroot('jira-issue-refresh')}.shadowRoot.querySelector('button'); return { disabled: b.disabled, title: b.title }; })()`);
+    R.check(A, '새로고침 — 설명 편집 중에는 누를 수 없다', editingRefresh.disabled && editingRefresh.title.includes('편집 중'), JSON.stringify(editingRefresh));
+    await p.clickEl(`${sroot('jira-issue-refresh')}.shadowRoot.querySelector('button')`);
+    R.check(A, '새로고침 — 편집 중 클릭은 refetch 를 부르지 않는다', await p.ev('__refetchCount') === 1, `refetch=${await p.ev('__refetchCount')}`);
     await p.clickEl(`${sroot('jira-description-edit-actions')}.shadowRoot.querySelector('[data-action="cancel"]')`);
     await wait(400);
     R.check(A, '우리 취소 → 읽기 상태 · 편집이 다시 열리지 않음', await p.ev(`!!document.querySelector('[data-testid="issue.views.field.rich-text.description"]')`) && await p.ev('__editCount') === 1, `editCount=${await p.ev('__editCount')}`);

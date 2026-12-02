@@ -190,6 +190,9 @@ export const DESCRIPTION_CLICK_AREA = '[data-testid^="work-item-field.rich-text.
 /** 설명 편집 취소 기능. */
 export const DESCRIPTION_EDIT_ACTIONS_ROOT = 'jira-description-edit-actions';
 
+/** 업무 새로고침 버튼. `설명` 라벨 줄 끝에 둔다 */
+export const ISSUE_REFRESH_ROOT = 'jira-issue-refresh';
+
 /** `클릭 편집 방지` 스위치와 `편집` 버튼. `Markdown 복사` 왼쪽에 둔다 */
 export const DESCRIPTION_EDIT_LOCK_ROOT = 'jira-description-edit-lock';
 

@@ -17,6 +17,7 @@ export const FEATURE_IDS = [
   'commentMarkdownCopy',
   'descriptionEditActions',
   'descriptionEditLock',
+  'issueRefresh',
   'boardSprintInfo',
   'pastSprintView',
   'createQuickDates',

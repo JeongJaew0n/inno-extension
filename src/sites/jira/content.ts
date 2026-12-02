@@ -11,6 +11,7 @@ import { createBoardSprintInfoRuntime } from './features/boardSprintInfo/runtime
 import { createPastSprintViewRuntime } from './features/pastSprintView/runtime';
 import { createQuickDatesRuntime } from './features/createQuickDates/runtime';
 import { createTemplateInsertRuntime } from './features/createTemplateInsert/runtime';
+import { createIssueRefreshRuntime } from './features/issueRefresh/runtime';
 
 const runtime = createSiteRuntime({
   siteId: 'jira',
@@ -24,6 +25,8 @@ const runtime = createSiteRuntime({
     createDescriptionMarkdownCopyRuntime(),
     createCommentMarkdownCopyRuntime(),
     createDescriptionEditActionsRuntime(),
+    // 설명 줄 끝에 둔다. 앞의 설명 버튼들보다 뒤에 등록해 처음부터 끝에 붙게 한다.
+    createIssueRefreshRuntime(),
     createBoardSprintInfoRuntime(),
     createPastSprintViewRuntime(),
     createQuickDatesRuntime(),

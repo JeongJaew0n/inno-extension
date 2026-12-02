@@ -151,6 +151,17 @@ export const SITES = [
         // 설명 복사와 같은 첨부 이미지 요청이다(2026-10-16 범위 확장).
         usesNetwork: true,
       },
+      {
+        id: 'issueRefresh',
+        name: '업무 새로고침',
+        description: '`설명` 줄의 새로고침 버튼으로 페이지 전체가 아니라 열린 업무 하나(보드 모달 · 업무 화면)만 Jira에서 다시 불러옵니다. 누를 때만 Jira가 그 업무를 조회 1건으로 다시 읽습니다. 편집 중에는 누를 수 없습니다.',
+        routeSummary: '업무 상세의 설명',
+        defaultEnabled: true,
+        hasDetails: false,
+        // 우리 코드가 요청을 만들지는 않는다. Jira 자기 refetch 가 조회 1건(WorkItemRefetchQuery)을 보낸다.
+        // 누를 때만 나가므로 배지로 알린다(2026-12-02).
+        usesNetwork: true,
+      },
     ],
   },
   {
