@@ -35,6 +35,7 @@
 | **ADF** | Atlassian Document Format. Confluence·Jira 편집기가 공유하는 문서 표현 | Markdown과 상호 변환 대상. 변환기는 `src/platform/adf/` 에 있다 |
 | **미변환 Markdown** | Confluence 본문에 Markdown 문법이 문단 텍스트로 남아 있는 상태 | 변환되면 문법 문자가 소비돼 사라진다. 그 차이로 판정한다 |
 | **새 보드 · 예전 보드** | Jira 활성 스프린트 보드의 두 구현. **새 보드**(2026-11~)는 주소에 `c/` 가 없고(`/jira/software/projects/…/boards/<id>`) 컨트롤 바 · `SPA_STATE` 가 없으며 보드 데이터를 Relay 저장소에 둔다. **예전 보드**는 `/jira/software/c/projects/…` 에 컨트롤 바와 `SPA_STATE.UIF_BOARD` 가 있다 | 둘 다 받는다. 백로그는 아직 `c/` 주소다(2026-11-03). [기록](../troubleshootings/project-specific/2026-11-03-new-jira-board-features-missing.md) |
+| **업무 새로고침 · 페이지 새로고침** | **업무 새로고침**은 열린 업무 하나(보드 모달 · 업무 화면 · 백로그 패널)만 Jira 자기 Relay `refetch` 로 다시 불러오는 우리 기능이다(`issueRefresh`). **페이지 새로고침**은 브라우저 새로고침으로 보드 · 목록까지 전부 다시 읽는다 | 문서에서 그냥 '새로고침'이라 쓰지 않는다. 어느 쪽인지 밝힌다 |
 | **도구 줄 (board tool row)** | 보드 필터 아래에 우리가 따로 만드는 한 줄. 지난 스프린트 선택기와 활성 스프린트 정보가 들어간다. `ensureBoardToolSlot` | Jira 필터 줄에 끼우지 않는다 — 좁아지면 밀려 안 보인다 |
 | **압축해제 확장** | Chrome 웹 스토어가 아니라 폴더에서 직접 로드한 확장 | `manifest.json`에 `key`가 없어 **확장 ID가 폴더 경로에서 파생된다.** 경로가 바뀌면 저장한 설정을 잃는다 |
 
