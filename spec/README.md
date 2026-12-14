@@ -28,6 +28,7 @@
 | [features/github-pull-request-title-copy.md](./features/github-pull-request-title-copy.md) | GitHub Enterprise PR 제목 Markdown 링크 복사의 범위, 클립보드 계약, Turbo 대응, 리스크 |
 | [features/gitlab-commit-sha-copy.md](./features/gitlab-commit-sha-copy.md) | GitLab MR 개요 탭 커밋 번호 복사의 범위, SHA 계약, 댓글 제외 근거, 리스크 |
 | [features/github-pr-commit-sha-copy.md](./features/github-pr-commit-sha-copy.md) | GitHub Enterprise PR Conversation 탭 커밋 번호 복사의 범위, SHA 계약, Commits 탭 배제 근거 |
+| [features/github-token-permission-preset.md](./features/github-token-permission-preset.md) | GitHub Enterprise fine-grained 토큰 생성 화면의 권한 프리셋 선택 — 제외 목록, 메뉴 클릭 방식, 소유자별 구역, 리스크 |
 | [features/gitlab-merge-request-title-copy.md](./features/gitlab-merge-request-title-copy.md) | GitLab MR 제목을 Markdown 링크 또는 평문으로 복사하는 기능의 범위, 클립보드 계약, DOM 계약 |
 | [features/gitlab-token-permission-preset.md](./features/gitlab-token-permission-preset.md) | GitLab fine-grained 토큰 생성 화면의 권한 프리셋 선택 — 범위, 선택 방식, 제출하지 않는 근거, 리스크 |
 | [features/erdcloud-ad-block-warning-hide.md](./features/erdcloud-ad-block-warning-hide.md) | ERDCloud 광고 차단 경고 레이어 숨김 — 사이트의 감지 방식, 지우지 않고 숨기는 근거, 리스크 |
