@@ -111,6 +111,11 @@ export function createDefaultSettings(): ExtensionSettingsV1 {
             enabled: true,
             options: {},
           },
+          githubTokenPermissionPreset: {
+            // 생성 화면에 버튼 하나를 붙일 뿐이다. 누를 때만 권한을 고른다.
+            enabled: true,
+            options: {},
+          },
         },
       },
       gitlab: {

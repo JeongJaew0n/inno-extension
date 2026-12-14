@@ -780,6 +780,8 @@ const suites = {
       const u = new URL(url);
       if (/\/pull\/\d+\/?$/.test(u.pathname)) return git.githubPrDetail;
       if (/\/pulls\/?$/.test(u.pathname)) return git.githubPrList;
+      if (/^\/settings\/personal-access-tokens\/new\/?$/.test(u.pathname)) return git.githubTokenNew;
+      if (/^\/settings\/personal-access-tokens\/?$/.test(u.pathname)) return git.githubTokenList;
       return null;
     };
     const p = await b.newPage('github', map);
@@ -799,6 +801,32 @@ const suites = {
     await p.goto('https://github.nhnent.com/o/r/pulls', 2500);
     const list = await hosts(p, 'github-pull-request-title-copy');
     R.check('GitHub', 'PR 제목 복사 — 목록 행마다', list === 2, `호스트 ${list}개`);
+
+    // 토큰 권한 프리셋 — 선택만 하고 제출하지 않는다
+    const tokenValues = `Object.fromEntries([...document.querySelectorAll('input[name^="integration[default_permissions]["]')].map((i) => [i.name.slice(33, -1), i.value]))`;
+    await p.goto('https://github.nhnent.com/settings/personal-access-tokens', 2500);
+    R.check('GitHub', '토큰 프리셋 — 토큰 목록 화면에는 없다', await hosts(p, 'github-token-permission-preset') === 0);
+    await p.goto('https://github.nhnent.com/settings/personal-access-tokens/new', 2500);
+    const presetHosts = await hosts(p, 'github-token-permission-preset');
+    R.check('GitHub', '토큰 프리셋 — 생성 화면 제목 블록 아래에 버튼 하나', presetHosts === 1
+      && await p.ev(`document.querySelector('.Subhead').nextElementSibling?.getAttribute('data-inno-extension-feature')`) === 'github-token-permission-preset', `호스트 ${presetHosts}개`);
+    const before = await p.ev(`({ values: ${tokenValues}, scope: document.querySelector('input[name="install_target"]:checked').value })`);
+    R.check('GitHub', '토큰 프리셋 — 누르기 전에는 아무것도 바꾸지 않는다', JSON.stringify(before) === JSON.stringify({
+      values: { contents: 'none', metadata: 'none', codespaces: 'write', workflows: 'none', keys: 'none', starring: 'read' }, scope: 'none' }), JSON.stringify(before));
+    await p.clickEl(`${shadowBtns('github-token-permission-preset')}[0]`);
+    await wait(800);
+    const after = await p.ev(`({ values: ${tokenValues}, submitted: window.__submitted ?? 0,
+      scope: document.querySelector('input[name="install_target"]:checked').value,
+      trigger: document.querySelector('input[name="integration[default_permissions][contents]"]').closest('action-menu').querySelector('.trigger').textContent,
+      result: ${sroot('github-token-permission-preset')}.shadowRoot.querySelector('.result').innerText,
+      tone: ${sroot('github-token-permission-preset')}.shadowRoot.querySelector('.result').dataset.tone })`);
+    R.check('GitHub', '토큰 프리셋 — 제외 목록은 끄고 나머지는 가장 넓은 값', JSON.stringify(after.values) === JSON.stringify({
+      contents: 'write', metadata: 'read', codespaces: 'none', workflows: 'write', keys: 'write', starring: 'none' }), JSON.stringify(after.values));
+    R.check('GitHub', '토큰 프리셋 — 메뉴 항목을 눌러 고른다 (버튼 글자도 바뀜)', after.trigger === 'Access: write', after.trigger);
+    R.check('GitHub', '토큰 프리셋 — 저장소 접근 범위를 All repositories 로', after.scope === 'all', after.scope);
+    R.check('GitHub', '토큰 프리셋 — 폼을 제출하지 않는다', after.submitted === 0, `submit ${after.submitted}회`);
+    R.check('GitHub', '토큰 프리셋 — 결과 문구', after.result === '권한 4개 선택 — Repository 3/4 · Account 1/2' && after.tone === 'ok', after.result.replace(/\n/g, ' / '));
+    await p.shot(`${SP}/github-token-preset.png`);
   },
 
   async erdcloud() {

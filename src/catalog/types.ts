@@ -27,6 +27,7 @@ export const FEATURE_IDS = [
   'githubCommitShaCopy',
   'mergeRequestTitleCopy',
   'tokenPermissionPreset',
+  'githubTokenPermissionPreset',
   'adBlockWarningHide',
 ] as const;
 export type FeatureId = (typeof FEATURE_IDS)[number];

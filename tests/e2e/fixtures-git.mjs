@@ -76,3 +76,44 @@ export const gitlabTokenNew = page('Generate fine-grained token', `
 
 export const gitlabTokenList = page('Personal access tokens', `
 <main id="content-body"><div data-testid="page-heading"><h1>Personal access tokens</h1></div></main>`);
+
+// 실측(2026-12-14, GHES 3.20.10)한 모양을 흉내 낸다. 권한 행마다 Primer `action-menu` 가 있고,
+// 메뉴 항목을 누르면 GitHub 처리기가 숨은 값을 바꾼다 — 여기서는 그 처리기를 짧게 흉내 낸다.
+// 숨은 값이 없는 메뉴(리소스 소유자)도 하나 둔다. 폼 제출은 기록만 한다.
+const ghMenu = (key, parent, values, current = 'none') => `
+  <li class="Box-row"><strong>${key}</strong>
+    <action-menu data-select-variant="single">
+      <button type="button" class="trigger">Access: ${current}</button>
+      <ul role="menu">${values.map((v) => `<li><button type="button" role="menuitemradio" data-value="${v}" data-resource="${key}" data-resource-parent="${parent}" aria-checked="${v === current}">${v}</button></li>`).join('')}</ul>
+      <span data-list-inputs="true"><input type="hidden" name="integration[default_permissions][${key}]" value="${current}"></span>
+    </action-menu>
+  </li>`;
+export const githubTokenNew = page('New Fine-grained Personal Access Token', `
+<div class="container-md">
+  <div class="Subhead"><h2 class="Subhead-heading">New fine-grained personal access token</h2></div>
+  <p>Create a fine-grained, repository-scoped token.</p>
+  <form action="/settings/personal-access-tokens" onsubmit="window.__submitted = (window.__submitted || 0) + 1; return false;">
+    <action-menu id="owner"><button type="button">owner</button>
+      <ul role="menu"><li><button type="button" role="menuitemradio" data-value="me">me</button></li></ul></action-menu>
+    <input type="radio" name="install_target" value="none" checked> Public repositories
+    <input type="radio" name="install_target" value="all"> All repositories
+    <h3>Repository permissions</h3>
+    <ul>${ghMenu('contents', 'repository', ['none', 'read', 'write'])}${ghMenu('metadata', 'repository', ['none', 'read'])}${ghMenu('codespaces', 'repository', ['none', 'read', 'write'], 'write')}${ghMenu('workflows', 'repository', ['none', 'write'])}</ul>
+    <h3>Account permissions</h3>
+    <ul>${ghMenu('keys', 'user', ['none', 'read', 'write'])}${ghMenu('starring', 'user', ['none', 'read', 'write'], 'read')}</ul>
+    <button type="submit">Generate token</button>
+  </form>
+</div>
+<script>
+  document.addEventListener('click', (event) => {
+    const item = event.target.closest('[role="menuitemradio"][data-resource]');
+    if (!item) return;
+    const menu = item.closest('action-menu');
+    menu.querySelectorAll('[role="menuitemradio"]').forEach((b) => b.setAttribute('aria-checked', String(b === item)));
+    menu.querySelector('[data-list-inputs] input').value = item.dataset.value;
+    menu.querySelector('.trigger').textContent = 'Access: ' + item.dataset.value;
+  });
+</script>`);
+
+export const githubTokenList = page('Fine-grained Personal Access Tokens', `
+<div class="container-md"><div class="Subhead"><h2 class="Subhead-heading">Fine-grained personal access tokens</h2></div></div>`);

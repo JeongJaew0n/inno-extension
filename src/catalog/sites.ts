@@ -215,6 +215,14 @@ export const SITES = [
         defaultEnabled: true,
         hasDetails: true,
       },
+      {
+        id: 'githubTokenPermissionPreset',
+        name: '토큰 권한 프리셋',
+        description: 'fine-grained 토큰 생성 화면에서 개발·배포·관리 권한을 한 번에 선택합니다. 토큰 생성은 직접 누릅니다.',
+        routeSummary: 'Settings > Developer settings > Fine-grained tokens > Generate new token',
+        defaultEnabled: true,
+        hasDetails: true,
+      },
     ],
   },
   {

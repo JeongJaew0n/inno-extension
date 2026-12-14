@@ -180,6 +180,15 @@ import {
   PRESET_CATEGORIES,
   selectPresetPermissions,
 } from '../src/sites/gitlab/features/tokenPermissionPreset/contracts';
+import {
+  describeResult as describeGithubTokenPresetResult,
+  EXCLUDED_PERMISSIONS as GITHUB_TOKEN_EXCLUDED,
+  isTokenCreateRoute as isGithubTokenCreateRoute,
+  permissionKeyFromInputName,
+  pickAccess,
+  planPreset as planGithubTokenPreset,
+  toSection as toGithubTokenSection,
+} from '../src/sites/githubEnterprise/features/tokenPermissionPreset/contracts';
 
 function createFakeIssueLink(href: string): HTMLAnchorElement {
   return {
@@ -3091,6 +3100,97 @@ test('토큰 권한 프리셋은 제출하지 않고 네트워크를 쓰지 않�
     assert.doesNotMatch(source, /\.submit\(|requestSubmit|Generate token|fetch\(|XMLHttpRequest/, file);
   }
   assert.equal(findFeatureDescriptor('gitlab', 'tokenPermissionPreset').usesNetwork, undefined);
+});
+
+// ------------------------------------------------------------------ GitHub Enterprise 토큰 권한 프리셋
+
+test('GitHub 토큰 프리셋은 fine-grained 생성 화면에서만 돈다', () => {
+  assert.equal(isGithubTokenCreateRoute(new URL('https://github.nhnent.com/settings/personal-access-tokens/new')), true);
+  assert.equal(isGithubTokenCreateRoute(new URL('https://github.nhnent.com/settings/personal-access-tokens/new/')), true);
+  // 목록(만들어진 토큰이 보이는 곳) · 클래식 토큰 · 다른 설정
+  assert.equal(isGithubTokenCreateRoute(new URL('https://github.nhnent.com/settings/personal-access-tokens')), false);
+  assert.equal(isGithubTokenCreateRoute(new URL('https://github.nhnent.com/settings/tokens/new')), false);
+  assert.equal(isGithubTokenCreateRoute(new URL('https://github.nhnent.com/settings/personal-access-tokens/123')), false);
+});
+
+test('GitHub 토큰 프리셋은 제외 목록은 끄고 나머지는 가장 넓은 값으로 둔다', () => {
+  assert.equal(pickAccess('contents', ['none', 'read', 'write']), 'write');
+  assert.equal(pickAccess('metadata', ['none', 'read']), 'read');
+  assert.equal(pickAccess('workflows', ['none', 'write']), 'write');
+  assert.equal(pickAccess('organization_projects', ['none', 'read', 'write', 'admin']), 'admin');
+  assert.equal(pickAccess('codespaces', ['none', 'read', 'write']), 'none');
+  assert.equal(pickAccess('copilot_messages', ['none', 'read']), 'none');
+  // 화면에 새로 생긴 권한은 제외 목록에 없으니 켜진다 (사용자 결정 — 안 쓰는 것만 뺀다)
+  assert.equal(pickAccess('brand_new_permission', ['none', 'read', 'write']), 'write');
+  // 알아보는 값이 없으면 건드리지 않는다
+  assert.equal(pickAccess('contents', []), null);
+  assert.equal(pickAccess('contents', ['maintain']), null);
+  // 개발 · 배포 · 러너 · 관리 핵심 권한은 제외 목록에 없다
+  for (const key of ['administration', 'contents', 'pull_requests', 'workflows', 'actions', 'deployments',
+    'environments', 'secrets', 'actions_variables', 'repository_hooks', 'members',
+    'organization_administration', 'organization_self_hosted_runners', 'organization_secrets', 'keys']) {
+    assert.equal(GITHUB_TOKEN_EXCLUDED.has(key), false, key);
+  }
+  assert.equal(GITHUB_TOKEN_EXCLUDED.size, 31);
+});
+
+test('GitHub 토큰 프리셋은 숨은 값 이름에서 키를, 메뉴 항목에서 구역을 읽는다', () => {
+  assert.equal(permissionKeyFromInputName('integration[default_permissions][pull_requests]'), 'pull_requests');
+  assert.equal(permissionKeyFromInputName('user_programmatic_access[name]'), null);
+  assert.equal(permissionKeyFromInputName(null), null);
+  assert.equal(toGithubTokenSection('organization'), 'organization');
+  assert.equal(toGithubTokenSection('user'), 'user');
+  assert.equal(toGithubTokenSection('enterprise'), null);
+});
+
+test('GitHub 토큰 프리셋 계획은 구역별로 센다', () => {
+  const plan = planGithubTokenPreset([
+    { key: 'contents', section: 'repository', available: ['none', 'read', 'write'] },
+    { key: 'metadata', section: 'repository', available: ['none', 'read'] },
+    { key: 'codespaces', section: 'repository', available: ['none', 'read', 'write'] },
+    { key: 'organization_projects', section: 'organization', available: ['none', 'read', 'write', 'admin'] },
+    { key: 'organization_models', section: 'organization', available: ['none', 'read'] },
+    { key: 'weird', section: 'organization', available: ['maintain'] },
+  ]);
+  assert.deepEqual(Object.fromEntries(plan.targets), {
+    contents: 'write', metadata: 'read', codespaces: 'none', organization_projects: 'admin', organization_models: 'none',
+  });
+  assert.deepEqual(plan.stats, [
+    { section: 'repository', selected: 2, total: 3 },
+    { section: 'organization', selected: 1, total: 2 },
+  ]);
+  assert.deepEqual(plan.skipped, ['weird']);
+});
+
+test('GitHub 토큰 프리셋 결과 문구', () => {
+  const ok = describeGithubTokenPresetResult({
+    ok: true,
+    stats: [{ section: 'repository', selected: 23, total: 31 }, { section: 'organization', selected: 21, total: 33 }],
+    scopeSelected: true, mismatched: [], skipped: [],
+  });
+  assert.equal(ok.tone, 'ok');
+  assert.deepEqual(ok.lines, ['권한 44개 선택 — Repository 23/31 · Organization 21/33']);
+
+  const warn = describeGithubTokenPresetResult({
+    ok: true, stats: [{ section: 'user', selected: 9, total: 19 }], scopeSelected: false, mismatched: ['contents'], skipped: ['x'],
+  });
+  assert.equal(warn.tone, 'warn');
+  assert.equal(warn.lines[0], '권한 9개 선택 — Account 9/19');
+  assert.equal(warn.lines.length, 4);
+
+  const fail = describeGithubTokenPresetResult({
+    ok: false, message: '토큰 생성 폼을 찾지 못했습니다.', stats: [], scopeSelected: false, mismatched: [], skipped: [],
+  });
+  assert.deepEqual(fail, { tone: 'fail', lines: ['토큰 생성 폼을 찾지 못했습니다.'] });
+});
+
+test('GitHub 토큰 프리셋은 제출하지 않고 네트워크를 쓰지 않는다', async () => {
+  const dir = 'src/sites/githubEnterprise/features/tokenPermissionPreset/';
+  for (const file of ['contracts.ts', 'runtime.ts']) {
+    const source = (await readFile(dir + file, 'utf8')).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.doesNotMatch(source, /\.submit\(|requestSubmit|Generate token|fetch\(|XMLHttpRequest|type="submit"/, file);
+  }
+  assert.equal(findFeatureDescriptor('githubEnterprise', 'githubTokenPermissionPreset').usesNetwork, undefined);
 });
 
 // ------------------------------------------------------------------ 아마란스 자동채움 양식별 문구
